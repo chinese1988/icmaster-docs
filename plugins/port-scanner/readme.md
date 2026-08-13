@@ -7,7 +7,7 @@
 
 ## 一、总体概览
 
-**Port Scanner** 是良友工控大师（ICMaster）内置的端口扫描 / 主机发现工具。它集成了两大能力：
+**Port Scanner** 是良友工控助手（ICMaster）内置的端口扫描 / 主机发现工具。它集成了两大能力：
 
 1. **主机发现（Host Discovery）**：对目标 IP 列表执行 ICMP Ping 探测，找出哪些主机在线，并获取其主机名（DNS 反向解析）与 MAC 地址（ARP 查询）；
 2. **端口扫描（Port Scan）**：对指定主机的指定端口执行 TCP Connect 扫描，找出哪些端口是开放的，并给出常见端口对应的服务名。

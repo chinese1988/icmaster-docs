@@ -7,7 +7,7 @@
 
 ## 一、总体概览
 
-**Modbus Master** 是良友工控大师（ICMaster）内置的 Modbus 主站调试工具，用于主动轮询（Poll）Modbus 从站设备，读取/写入寄存器与线圈数据。
+**Modbus Master** 是良友工控助手（ICMaster）内置的 Modbus 主站调试工具，用于主动轮询（Poll）Modbus 从站设备，读取/写入寄存器与线圈数据。
 
 Modbus 是工业领域应用**最广泛**的通信协议之一，几乎所有 PLC、电表、传感器、变频器、温控器都支持 Modbus 从站功能。Modbus Master 插件把你从"手工组帧、逐字节核对"中解放出来：
 
