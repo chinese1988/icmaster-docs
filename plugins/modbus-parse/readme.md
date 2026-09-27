@@ -34,6 +34,7 @@ Modbus Parse 提供了两层解析能力：
 | 双格式输出 | XML 结构化 / 纯文本，绿色注释高亮 |
 | 寄存器解析 | Int16/UInt16/Int32/UInt32/Int64/UInt64/Float/Double/二进制 |
 | 字节序切换 | 大小端 + 字节交换 4 种组合（Word Order） |
+| 日志直调 | Modbus 主站/从站日志中选中报文右键 → Modbus Parse 即可直接解析 |
 | 选中即解析 | 右键选中任意 Hex 片段即可解析数值 |
 | 彩色标注 | 注释绿色高亮，校验错误与异常信息红色标注 |
 | 异常提示 | 异常响应标注异常码；校验不通过、无法识别的报文均给出原因 |
@@ -292,8 +293,8 @@ TCP 报文没有 CRC/LRC（由 MBAP 长度界定），可直接解析；RTU/ASCI
 
 | 插件 | 协同方式 |
 |---|---|
-| Modbus Master | 主站日志 TX/RX 报文复制到 Modbus Parse 解析理解 |
-| Modbus Slave | 从站日志的请求/响应帧解析核对 |
+| Modbus Master | 主站日志中选中报文右键 → Modbus Parse 直接解析，无需复制粘贴（也可复制到本工具解析） |
+| Modbus Slave | 从站日志中选中报文右键 → Modbus Parse 直接解析，请求/响应方向自动判定 |
 | Serial Debug | 串口抓到的 RTU 报文粘贴解析（含 CRC 校验） |
 | TCP Client / Server | 手工构造的报文解析验证 |
 | Data Hasher | 计算 CRC/校验值的辅助工具（配合报文核对） |

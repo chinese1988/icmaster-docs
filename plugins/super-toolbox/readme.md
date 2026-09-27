@@ -1,6 +1,6 @@
 # Super Toolbox（超级工具箱）
 
-> 日常编码转换工具箱 —— 汇聚字符串、十六进制、URL、Base64、JWT 等常用编解码与格式转换工具，一次选择、即时转换。
+> 日常编码转换工具箱 —— 汇聚字符串、十六进制、数值、URL、Base64、JWT 等常用编解码与格式转换工具，一次选择、即时转换。
 > 面向工控调试、协议开发、接口联调与日常开发中高频出现的"小转换"需求。
 
 ---
@@ -11,7 +11,8 @@
 
 在工控与软件开发中，总有一些"小事"让人反复折腾：报文要转成 Hex 看、Hex 要还原成字符串、中文要 URL 编码、Token 想看看里面是什么……每次都要打开在线工具、装一个软件、或者写一段脚本。Super Toolbox 把这些全部内置：
 
-- **14 种常用转换**，下拉选择、一键执行；
+- **Text Convert 页签**：14 种文本与编码类转换，下拉选择、一键执行；
+- **Value Convert 页签**：整型、浮点型数值与 HexString 互转，支持 9 种数值类型与大端/小端字节序；
 - 支持多种**字符编码**（UTF-8 / ASCII / Unicode / GB2312 / ANSI）；
 - 结果区彩色显示（信息黑、结果蓝、错误红）；
 - 即开即用，无需联网、无需安装额外工具。
@@ -20,7 +21,9 @@
 
 | 特性 | 说明 |
 |---|---|
+| 双页签 | Text Convert（文本/编码）+ Value Convert（数值） |
 | 14 种转换 | 字符串↔Hex、大小写、空格、长度、URL、Base64、JWT |
+| 数值转换 | HexString ↔ 数值，9 种类型 + 大端/小端字节序 |
 | 多编码支持 | UTF-8 / ASCII / Unicode / GB2312 / ANSI |
 | 一键执行 | 选择转换类型 → 输入 → 执行 |
 | 彩色结果 | 信息/结果/错误分色显示，清晰易读 |
@@ -88,6 +91,22 @@
 - To Upper / To Lower：统一 Hex 或字母大小写；
 - Get Length：显示字符长度与十六进制长度；偶数长度时还显示"折半长度"（Hex 字节数）——构造协议帧长度字段时非常实用。
 
+### 7. 数值与 HexString 互转（Value Convert 页签）
+
+工控报文里最常见的需求：把一段 Hex 解成真正有意义的工程量，或者反过来把工程量打包成报文。**Value Convert** 页签专为此设计，与文本类转换分区互不干扰。
+
+| 配置项 | 说明 |
+|---|---|
+| Select | `HexString To Number`（Hex → 数值）/ `Number To HexString`（数值 → Hex） |
+| Type | `byte` / `short` / `ushort` / `int` / `uint` / `long` / `ulong` / `float` / `double` 共 9 种 |
+| Endian | `Big-Endian`（大端）/ `Little-Endian`（小端），默认大端；Type 默认 int |
+
+- **HexString To Number**：按所选类型与字节序把 Hex 串依次解成数值列表，逗号分隔输出；输入中的空格、制表符与换行会自动忽略，字节数不足一组的尾部数据会被忽略并给出提示；
+- **Number To HexString**：把一组数值打包成以空格分隔的 Hex 串；多个数值可用逗号、分号或空格分隔一次批量转换，整型还支持 `0x` 前缀的十六进制写法（如 `0x0064`）；
+- 输入为空、字符数为奇数、含非法 Hex 字符、字节数少于类型所需长度、数值超出类型范围等，都会给出明确错误提示而非静默失败。
+
+典型用法：Modbus 保持寄存器读回 `43 66 00 00`，按 `float` + 大端解出 `230.0`；反过来输入 `230.0, 25.5` 按 `float` 即可拼出可直接下发的报文字节。
+
 ---
 
 ## 三、应用场景
@@ -123,6 +142,14 @@
 
 用 **Get Length** 计算报文长度（含折半长度=字节数），填入协议长度字段；用 To Upper 统一大小写风格，保持报文一致性。
 
+### 场景六：寄存器数值换算（Value Convert）
+
+设备返回的温度、压力、流量多为 float/double 或多寄存器拼接的 32/64 位整型：
+
+- 把报文中的 Hex 数据段粘到 Value Convert，按 float / double / int 等类型与大端/小端组合解出工程值；
+- 反过来把要下发的设定值打包成 Hex 报文，配合 Modbus Master 写寄存器或 TCP/UDP/串口工具直接发送；
+- 多寄存器数据一次解出多个值，比逐个心算快得多，也能快速验证设备字节序约定。
+
 ---
 
 ## 四、快速上手
@@ -133,7 +160,8 @@
 
 ### 第二步：选择转换类型
 
-在 **Select** 下拉框中选择要执行的转换（如 `HexString To PlainString`）。
+- 文本 / 编码类转换：在 **Text Convert** 页签的 **Select** 下拉框中选择（如 `HexString To PlainString`）；
+- 数值类转换：切到 **Value Convert** 页签，在 **Select** 中选择 `HexString To Number` 或 `Number To HexString`，再按需指定 **Type**（数值类型）与 **Endian**（字节序）。
 
 ### 第三步：输入内容
 
@@ -167,14 +195,25 @@ hello
 ### 界面布局
 
 ```
-┌─────────────────────────────────────────────┐
-│  选择：Select（转换类型）                      │
-│  编码：Encoding（字符编码）                    │
-│  输入区：Source                               │
-│  [执行按钮]  [Clear]                         │
-├─────────────────────────────────────────────┤
+┌────────────────────────────────────────────────┐
+│  页签：[Text Convert] [Value Convert]          │
+├────────────────────────────────────────────────┤
+│  Text Convert：                                │
+│    选择：Select（转换类型）                    │
+│    编码：Encoding（字符编码）                  │
+│    输入区：Source                              │
+│    [执行按钮]  [Clear]                         │
+├────────────────────────────────────────────────┤
+│  Value Convert：                               │
+│    选择：Select（HexString To Number /         │
+│          Number To HexString）                 │
+│    类型：Type（byte / short / … / double）     │
+│    字节序：Endian（Big-Endian / Little-Endian）│
+│    输入区：Source                              │
+│    [执行按钮]  [Clear]                         │
+├────────────────────────────────────────────────┤
 │  结果区（彩色显示）                            │
-└─────────────────────────────────────────────┘
+└────────────────────────────────────────────────┘
 ```
 
 ### 转换行为细节
@@ -188,6 +227,8 @@ hello
 | Get Length | 任意 | 偶数长度时额外显示折半长度（字节数） |
 | JWT Decode | 完整 JWT | 输出 Header / Payload 两段 |
 | Base64 转换 | 合法 Base64 / 文本 / Hex | 非法 Base64 会报错 |
+| HexString To Number | 偶数长度 Hex（空格/换行自动忽略） | 按 Type 与 Endian 解为数值列表；尾部不足一组的字节被忽略并给出提示 |
+| Number To HexString | 逗号 / 分号 / 空格分隔的多个数值 | 整型支持 `0x` 前缀；输出以空格分隔的 Hex |
 
 ### 编码选择
 
@@ -203,6 +244,7 @@ hello
 3. **JWT 查看有效期**：Payload 中的 `exp` 是 Unix 时间戳，可结合 Data Hasher 或其他工具换算为可读时间；
 4. **Base64 传报文**：调试 JSON 接口时，把二进制报文 HexString To Base64 放入字段传输，接收方 Base64 To HexString 还原——工控数据上云调试的常用技巧；
 5. **中文编码陷阱**：与 GBK 系统交互时，文本↔Hex/Base64 转换记得切换 GB2312 编码，否则中文会变乱码。
+6. **数值换算流水线**：报文 Hex → `Del Spaces` 清理 → Value Convert 按类型与字节序解算 → 得到工程值；反过来把设定值打包成 Hex，再 `Add Spaces` 分段后下发，形成完整的"读—算—写"闭环。
 
 ---
 
@@ -219,6 +261,9 @@ Base64：Convert.ToBase64String / FromBase64String
 URL：WebUtility.UrlEncode / UrlDecode
 JWT：SmartConvert.DecodeJwt（Base64Url 解码 Header/Payload）
 长度：字符串 Length（X4 十六进制显示）
+数值 ↔ Hex：BinaryPrimitives 按 Big-Endian / Little-Endian 读写
+            整型：Read/Write Int16/32/64（Big/Little Endian）
+            浮点：SingleToInt32Bits / DoubleToInt64Bits 后再按字节序读写
 ```
 
 ### 关键设计点
@@ -251,13 +296,23 @@ Add Spaces 按每 2 个字符分组；奇数长度输入的最后一组不足 2 
 **Q6：工具联网吗？**
 不联网。所有转换在本地完成，敏感数据不会上传。
 
+**Q7：Value Convert 解出来的数值不合理（比如 float 是个天文数字）？**
+先换字节序：在 Endian 中切换 Big-Endian / Little-Endian 再试；仍不合理则确认 Type 是否选对（16 位寄存器拼成的 32 位值应选 int/float，单寄存器应选 short/ushort）。这是设备字节序与数据类型的约定差异，不是转换错误。
+
+**Q8：一次能转换多个数值吗？**
+能。Number To HexString 支持逗号、分号或空格分隔的多个数值一次打包；HexString To Number 则把整段 Hex 按类型依次解成数值列表输出。
+
+**Q9：提示字节数不足或长度不是偶数？**
+Hex → 数值时，字节数必须不少于所选类型所需长度（byte 1、short/ushort 2、int/uint/float 4、long/ulong/double 8），且总长度必须为偶数；不足一组的尾部字节会被忽略并在结果中提示。
+
 ---
 
 ## 九、与其他插件协同使用
 
 | 插件 | 协同方式 |
 |---|---|
-| Modbus Parse | Add Spaces 格式化报文后再粘贴解析 |
+| Modbus Parse | Add Spaces 格式化报文后再粘贴解析；解析出的寄存器 Hex 可用 Value Convert 换算成工程值 |
+| Modbus Master / Slave | 读回的寄存器数据按 float/int 等类型换算核对，或把设定值打包成写寄存器报文 |
 | TCP/UDP 系列 | 将日志中的报文 Del Spaces / To Upper 整理后复用 |
 | Data Hasher | 编码转换与哈希校验互补，完整的数据处理链 |
 | Serial Debug | 文本指令与 Hex 报文互转后发送 |
