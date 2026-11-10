@@ -1,7 +1,7 @@
 # UDP Unicast（UDP 单播）
 
 > UDP 单播调试工具 —— 面向工控、物联网、仪器仪表场景的 UDP 点对点通信调试。
-> 支持本地端口监听、指定目标地址发送、十六进制/ASCII 双模式、多编码格式。
+> 支持本地端口监听、指定目标地址发送、十六进制/文本双模式、多编码格式。
 
 ---
 
@@ -24,8 +24,8 @@ UDP 单播（Unicast）指**一对一**的通信：一个发送方对应一个�
 | 本地监听 | 打开后监听本机端口，接收发往该端口的 UDP 数据报 |
 | 指定目标发送 | 发送时可指定目标 IP 与端口（每次发送前可修改） |
 | 无连接模型 | 无需握手，即开即用，符合 UDP 特性 |
-| 双模式收发 | 十六进制与 ASCII 模式独立切换 |
-| 多编码支持 | UTF-8、ASCII、Unicode、GB2312、ANSI |
+| 双模式收发 | 十六进制与文本（Text）模式独立切换 |
+| 多编码支持 | UTF-8、ASCII、Unicode、UTF-16BE、Latin-1、GBK、ANSI |
 | 来源可追溯 | 接收日志标注数据来源地址（`IP:端口`） |
 
 ---
@@ -47,12 +47,12 @@ UDP 单播（Unicast）指**一对一**的通信：一个发送方对应一个�
 
 ### 3. 收发模式独立切换
 
-- 发送模式：Hex（十六进制）/ ASCII（文本）可切换，标签同步更新；
-- 接收模式：Hex / ASCII 独立切换，互不影响。
+- 发送模式：Hex（十六进制）/ Text（文本）单选切换，标签固定为 `Send as`；
+- 接收模式：Hex / Text 单选切换，收发互不影响。
 
 ### 4. 多编码支持
 
-内置 UTF-8、ASCII、Unicode、GB2312、ANSI 五种编码，ASCII 模式下按所选编码解码文本。
+内置 UTF-8、ASCII、Unicode、UTF-16BE、Latin-1、GBK (CP936)、ANSI 七种编码，Text 模式下按所选编码解码文本。
 
 ### 5. 状态可视化
 
@@ -69,7 +69,7 @@ UDP 单播（Unicast）指**一对一**的通信：一个发送方对应一个�
 
 - 监听本机端口，观察设备主动上报的数据；
 - 向设备发送指令，验证设备响应；
-- 用 Hex 模式核对二进制报文，用 ASCII 模式阅读文本协议。
+- 用 Hex 模式核对二进制报文，用 Text 模式阅读文本协议。
 
 ### 场景二：物联网设备联调
 
@@ -128,7 +128,7 @@ RX<-[192.168.1.50:40000](8 bytes):
 ### 第五步：发送数据
 
 1. 填写目标 **Dest IP**（如 `192.168.1.50`）与 **Dest Port**（如 `40000`）；
-2. 在发送区输入内容（Hex 或 ASCII）；
+2. 在发送区输入内容（Hex 或 Text）；
 3. 点击 **Send**，日志显示发送记录与目标地址：
 
 ```
@@ -155,9 +155,9 @@ TX->[192.168.1.50:40000](8 bytes):
 
 ### 发送与接收模式
 
-- 发送模式标签：`Send(ASCII)` / `Send(Hex)`；
-- 接收模式标签：`Receive(ASCII)` / `Receive(Hex)`；
-- Hex 模式自动忽略输入中的空格；ASCII 模式按所选编码转换。
+- 发送模式标签：`Send as` 的 Hex / Text 单选；
+- 接收模式标签：`Receive as` 的 Hex / Text 单选；
+- Hex 模式自动忽略输入中的空格；Text 模式按所选编码转换。
 
 ### 日志格式说明
 
@@ -197,7 +197,7 @@ UdpConfig.CreateUniCastConfig("0.0.0.0", port)  本地绑定任意地址 + 指�
 
 - **发送即指定端点**：`port.Send(data, new PortEndPoint(remoteAddress, remotePort))` —— 每次发送显式指定目标端点，符合 UDP 无连接语义，同一 Socket 可与任意多个对端通信；
 - **UDP 数据报边界**：`UdpDataEventArgs.Data` 即一个完整的数据报（Datagram），与 TCP 字节流不同，UDP 的接收边界天然对齐发送边界，无需自行组帧；
-- **输入校验**：打开端口前必须先填写合法的目标地址（`IPAddress.TryParse` 校验），地址为空或格式非法时会直接拒绝启动（提示 `Destination address is required` / `Invalid destination address format`），避免非法端点导致发送异常；
+- **输入校验**：监听前只校验本地端口（`1-65535`）；因打开端口后用户仍可修改目标，**每次发送前**都会再校验目标地址与端口——为空提示 `Destination Address Cannot Be Empty`，格式非法提示 `Invalid Destination Address: xxx`（`0.0.0.0` 也不允许作为单播目标），端口越界提示 `Invalid Destination Port: n (1-65535)`；
 - **异步日志通道**：与 TCP 系列一致，采用有界通道 + 异步打印，避免高频率 UDP 数据包下 UI 卡顿。
 
 ---
@@ -208,7 +208,7 @@ UdpConfig.CreateUniCastConfig("0.0.0.0", port)  本地绑定任意地址 + 指�
 端口可能已被其他程序占用（尤其是 1024 以下常用端口），换端口重试。
 
 **Q2：点了 Listen 却无法启动监听？**
-先检查是否已填写目标 **Dest IP** 与 **Dest Port**。本插件在打开端口前会校验目标地址：为空时报 `Destination address is required`，格式非法时报 `Invalid destination address format`，校验不通过会拒绝启动，确保监听开始时就持有合法的发送端点。
+先检查是否已填写目标 **Dest IP** 与 **Dest Port**。本插件在**每次发送前**校验目标：为空报 `Destination Address Cannot Be Empty`，格式非法报 `Invalid Destination Address: xxx`，端口越界报 `Invalid Destination Port: n (1-65535)`，不通过则本次不发送。监听本身只校验本地端口，因此 Listen 成功后仍可能因目标未填而发不出去。
 
 **Q3：收不到设备数据？**
 确认：本机监听端口与设备发送目标端口一致；防火墙是否放行 UDP；设备与电脑是否在同一网段；设备是否真的在发送（可先用抓包工具确认）。

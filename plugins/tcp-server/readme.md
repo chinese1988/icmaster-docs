@@ -25,8 +25,8 @@
 | 多客户端并发 | 每个连接分配唯一连接 ID，独立管理 |
 | 单发与群发 | 可对选中客户端单独发送，也可对全部客户端发送 |
 | 客户端列表 | 实时显示在线客户端（连接 ID / IP / 端口），支持断开 |
-| 双模式收发 | 十六进制与 ASCII 模式独立切换 |
-| 多编码支持 | UTF-8、ASCII、Unicode、GB2312、ANSI |
+| 双模式收发 | 十六进制与文本（Text）模式独立切换 |
+| 多编码支持 | UTF-8、ASCII、Unicode、UTF-16BE、Latin-1、GBK、ANSI |
 
 ---
 
@@ -61,7 +61,7 @@
 
 ### 5. 双模式收发与多编码
 
-与 TCP Client 相同，支持 Hex/ASCII 双模式与五种常用编码，收发独立切换。
+与 TCP Client 相同，支持 Hex/Text 双模式与七种常用编码（UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI），收发独立切换。
 
 ---
 
@@ -170,7 +170,7 @@
 - **Send**：仅发送给列表中选中的客户端，可多选后一次发送给多个客户端；未选中任何客户端时不会发出数据；
 - **Broadcast**：向所有在线客户端群发同一份数据，适用于批量下发与广播推送测试；
 - 选中的客户端若已断开，数据不会送达，注意查看日志中的错误提示；
-- 发送与接收的 Hex/ASCII 模式、编码设置与 TCP Client 完全一致。
+- 发送与接收的 Hex/Text 模式、编码设置与 TCP Client 完全一致。
 
 ### 日志区
 
@@ -223,7 +223,7 @@ IServerPort（IPv6）──┘
 - **按连接 ID 管理**：每个客户端以 `ConnId`（nint 句柄）为键，通过 `SetClientData` / `GetClientData` 在服务端端口对象上挂载业务数据（`ClientInfo`），实现连接级的状态跟踪；
 - **客户端数据模型**：`ClientInfo` 封装 `Send()` 与 `Disconnect()`，UI 层通过它操作具体连接，避免直接触碰底层句柄；
 - **UI 线程安全**：客户端列表的新增/移除通过 `BeginInvoke` 封送，防止通信线程直接操作控件；
-- **启动/停止语义**：`StartServer` 使用非短路与（`&`）依次启动双栈监听器——两个监听都要启动，任一失败即整体启动失败；`StopServer` 采用"全部成功才算成功"（`&&`），保证双栈生命周期一致。
+- **启动/停止语义**：`StartServer` 分别调用两个监听器的 `Open()`（IPv4 失败不会跳过 IPv6），**任一成功即整体启动成功**，只有两侧都失败才报 `Service Failed to Start`；单侧失败会在日志给出 `IPv4 Listen Failed, IPv6 Only` / `IPv6 Listen Failed, IPv4 Only`。`StopServer` 依次关闭两侧，并以"是否还有栈在监听"作为结果，保证双栈生命周期一致。
 
 ---
 

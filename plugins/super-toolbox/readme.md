@@ -13,7 +13,7 @@
 
 - **Text Convert 页签**：14 种文本与编码类转换，下拉选择、一键执行；
 - **Value Convert 页签**：整型、浮点型数值与 HexString 互转，支持 9 种数值类型与大端/小端字节序；
-- 支持多种**字符编码**（UTF-8 / ASCII / Unicode / GB2312 / ANSI）；
+- 支持多种**字符编码**（UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK / ANSI，ANSI 指向系统代码页）；
 - 结果区彩色显示（信息黑、结果蓝、错误红）；
 - 即开即用，无需联网、无需安装额外工具。
 
@@ -24,7 +24,7 @@
 | 双页签 | Text Convert（文本/编码）+ Value Convert（数值） |
 | 14 种转换 | 字符串↔Hex、大小写、空格、长度、URL、Base64、JWT |
 | 数值转换 | HexString ↔ 数值，9 种类型 + 大端/小端字节序 |
-| 多编码支持 | UTF-8 / ASCII / Unicode / GB2312 / ANSI |
+| 多编码支持 | UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI（系统代码页，简中为 CP936） |
 | 一键执行 | 选择转换类型 → 输入 → 执行 |
 | 彩色结果 | 信息/结果/错误分色显示，清晰易读 |
 | 即时反馈 | 非法输入提示错误，不静默失败 |
@@ -173,7 +173,7 @@
 
 ### 第四步：选择编码（按需）
 
-需要按特定编码解释文本时，在 **Encoding** 下拉框选择（UTF-8 / ASCII / Unicode / GB2312 / ANSI）。
+需要按特定编码解释文本时，在 **Encoding** 下拉框选择（UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI，ANSI 会显示实际代码页如 `ANSI (CP936)`）。
 
 ### 第五步：执行
 
@@ -233,7 +233,9 @@ hello
 ### 编码选择
 
 - 影响涉及文本↔字节的转换：To PlainString / To HexString / PlainString To Base64 / Base64 To PlainString；
-- GB2312 用于中文环境（与国产设备/系统交互时常用）。
+- **GBK (CP936)** 用于中文环境（与国产设备/系统交互时常用），以前这一项叫 GB2312；
+- **Latin-1** 把每个字节原样映射成一个字符，适合"先看清原始字节"；反方向把中文按 Latin-1 编码会变成 `?`；
+- **UTF-16BE** 用于大端宽字符串（部分仪表与自定义协议按网络字节序传字符串），现有的 `Unicode` 是小端（UTF-16 LE）。
 
 ---
 
@@ -243,7 +245,7 @@ hello
 2. **长度字段计算**：构造协议帧时用 Get Length 看"折半长度"直接得到字节数，填入长度字段，省去心算；
 3. **JWT 查看有效期**：Payload 中的 `exp` 是 Unix 时间戳，可结合 Data Hasher 或其他工具换算为可读时间；
 4. **Base64 传报文**：调试 JSON 接口时，把二进制报文 HexString To Base64 放入字段传输，接收方 Base64 To HexString 还原——工控数据上云调试的常用技巧；
-5. **中文编码陷阱**：与 GBK 系统交互时，文本↔Hex/Base64 转换记得切换 GB2312 编码，否则中文会变乱码。
+5. **中文编码陷阱**：与 GBK/GB2312 系统交互时，文本↔Hex/Base64 转换记得切换 `GBK (CP936)` 编码，否则中文会变乱码。
 6. **数值换算流水线**：报文 Hex → `Del Spaces` 清理 → Value Convert 按类型与字节序解算 → 得到工程值；反过来把设定值打包成 Hex，再 `Add Spaces` 分段后下发，形成完整的"读—算—写"闭环。
 
 ---
@@ -255,7 +257,7 @@ hello
 所有转换均为本地同步计算（封装于 Smart.Helper 的 `SmartConvert` 与 .NET 标准库）：
 
 ```
-字符串 ↔ 字节：Encoding（UTF-8/ASCII/Unicode/GB2312/ANSI）编码/解码
+字符串 ↔ 字节：Encoding（UTF-8/ASCII/Unicode/UTF-16BE/Latin-1/GBK/ANSI=系统代码页）编码/解码
 Hex ↔ 字节：SmartConvert.HexStringToByteArray / ByteArrayToHexString
 Base64：Convert.ToBase64String / FromBase64String
 URL：WebUtility.UrlEncode / UrlDecode
@@ -279,7 +281,8 @@ JWT：SmartConvert.DecodeJwt（Base64Url 解码 Header/Payload）
 ## 八、常见问题（FAQ）
 
 **Q1：Hex 转字符串乱码？**
-确认所选编码与数据来源编码一致（GB2312 数据用 UTF-8 解码必然乱码）；确认输入确实是 Hex 而非普通文本。
+确认所选编码与数据来源编码一致（GBK/GB2312 数据用 UTF-8 解码必然乱码）；确认输入确实是 Hex 而非普通文本。
+国产设备多用 GBK/GB2312，选 `GBK (CP936)` 或 `ANSI (CP936)` 通常就对了。
 
 **Q2：Base64 解码报错？**
 Base64 字符串要求 4 的倍数长度且只能包含 Base64 字符集。检查是否混入了换行/空格（Del Spaces 可先清理）。
