@@ -183,7 +183,7 @@ RX<-[7 bytes]:
 │  Open / Stop                                 │
 ├───────────────┬─────────────────────────────┤
 │  发送区        │  日志区（接收 + 状态）          │
-│  Send(Hex)    │  TX->[N bytes]:              │
+│  Send as: Hex │  TX->[N bytes]:              │
 │  [内容输入]    │  RX<-[N bytes]:              │
 │  Send         │                              │
 │  自动发送选项   │                              │
