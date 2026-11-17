@@ -339,7 +339,7 @@ TCP Connect 扫描的"开放"表示完成了一次成功的 TCP 握手。个别�
 | TCP Server | 扫描本机端口，确认服务已正确监听 |
 | Modbus Master | 扫描确认 502 端口开放后，用 Modbus Master 进行数据读写 |
 | UDP Unicast | 配合探测 UDP 服务（端口扫描侧重 TCP） |
-| Serial Debug | 网络排查与串口排查组合使用，全链路定位问题 |
+| Serial Monitor | 网络排查与串口排查组合使用，全链路定位问题 |
 | 任意通信插件 | 连续 Ping 确认链路稳定后，再进 TCP Client / Modbus Master 做业务通信；偶发超时先用 Diagnostics 看抖动与丢包 |
 
 ---

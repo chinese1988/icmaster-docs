@@ -24,7 +24,7 @@ This project includes documentation for the following 13 plugins:
 |---------|------|---------|
 | [TCP Client](./plugins/tcp-client/readme.md) | TCP Client | Connection management, auto-reconnect, dual-mode send/receive, multi-encoding support |
 | [TCP Server](./plugins/tcp-server/readme.md) | TCP Server | Dual-stack network listening, multi-client concurrent management, flexible data sending |
-| [TCP Forward](./plugins/tcp-forward/readme.md) | TCP Port Forwarding | Multiple mapping rule management, Socks5 proxy forwarding, connection-level real-time monitoring |
+| [TCP Forwarder](./plugins/tcp-forward/readme.md) | TCP Port Forwarding | Multiple mapping rule management, Socks5 proxy forwarding, connection-level real-time monitoring |
 | [UDP Unicast](./plugins/udp-unicast/readme.md) | UDP Unicast | Local port listening, specified destination sending, independent switching of send/receive modes |
 | [UDP Broadcast](./plugins/udp-broadcast/readme.md) | UDP Broadcast | Broadcast receive/send, unicast sending, datagram size control |
 | [UDP Multicast](./plugins/udp-multicast/readme.md) | UDP Multicast | Multicast group access, multicast sending, loopback control, advanced network parameters |
@@ -33,7 +33,7 @@ This project includes documentation for the following 13 plugins:
 
 | Plugin Name | Description | Core Features |
 |---------|------|---------|
-| [Serial Debug](./plugins/serial-debug/readme.md) | Serial Debugging | Complete serial parameter configuration, dual-mode data send/receive, timed auto-sending, DTR/RTS control |
+| [Serial Monitor](./plugins/serial-debug/readme.md) | Serial Monitoring | Complete serial parameter configuration, dual-mode data send/receive, timed auto-sending, DTR/RTS control |
 
 ### Network Tools Class
 

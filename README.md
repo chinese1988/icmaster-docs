@@ -24,7 +24,7 @@
 |---------|------|---------|
 | [TCP Client](./plugins/tcp-client/readme.md) | TCP 客户端 | 连接管理、自动重连、双模式收发、多编码支持 |
 | [TCP Server](./plugins/tcp-server/readme.md) | TCP 服务端 | 双栈网络监听、多客户端并发管理、灵活数据发送 |
-| [TCP Forward](./plugins/tcp-forward/readme.md) | TCP 端口转发 | 多映射规则管理、Socks5 代理转发、连接级实时监控 |
+| [TCP Forwarder](./plugins/tcp-forward/readme.md) | TCP 端口转发 | 多映射规则管理、Socks5 代理转发、连接级实时监控 |
 | [UDP Unicast](./plugins/udp-unicast/readme.md) | UDP 单播 | 本地端口监听、指定目标发送、收发模式独立切换 |
 | [UDP Broadcast](./plugins/udp-broadcast/readme.md) | UDP 广播 | 广播接收/发送、单播发送、数据报大小控制 |
 | [UDP Multicast](./plugins/udp-multicast/readme.md) | UDP 组播 | 组播组接入、组播发送、环回控制、高级网络参数 |
@@ -33,7 +33,7 @@
 
 | 插件名称 | 说明 | 核心功能 |
 |---------|------|---------|
-| [Serial Debug](./plugins/serial-debug/readme.md) | 串口调试 | 完整串口参数配置、双模式数据收发、定时自动发送、DTR/RTS 控制 |
+| [Serial Monitor](./plugins/serial-debug/readme.md) | 串口调试助手 | 完整串口参数配置、双模式数据收发、定时自动发送、DTR/RTS 控制 |
 
 ### 网络工具类
 

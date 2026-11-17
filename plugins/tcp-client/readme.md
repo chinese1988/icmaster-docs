@@ -257,7 +257,7 @@ TCP Client 实例
 | TCP Server | 本机自建服务端，与 TCP Client 形成完整的收发闭环测试 |
 | Modbus Master | TCP Client 可用来手工构造/观察 Modbus TCP 原始报文，与 Modbus Master 的自动轮询互补 |
 | Network Scanner | 先扫描确认目标端口开放，再建立 TCP 连接 |
-| Serial Debug | 串口转 TCP 的网关设备联调：一端串口、一端 TCP，双向验证转发逻辑 |
+| Serial Monitor | 串口转 TCP 的网关设备联调：一端串口、一端 TCP，双向验证转发逻辑 |
 
 ---
 

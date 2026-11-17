@@ -1,4 +1,4 @@
-# Serial Debug（串口调试）
+# Serial Monitor（串口调试助手）
 
 > 串口调试助手 —— 面向工控、仪器仪表、嵌入式场景的串口通信调试与测试工具。
 > 支持串口参数配置、收发调试、自动发送、自动保存日志、DTR/RTS 控制、十六进制/文本双模式。
@@ -7,9 +7,9 @@
 
 ## 一、总体概览
 
-**Serial Debug** 是良友工控助手（ICMaster）内置的串口调试工具，用于通过串口（RS-232 / RS-485 / USB 转串口）与设备进行数据收发调试。
+**Serial Monitor** 是良友工控助手（ICMaster）内置的串口调试工具，用于通过串口（RS-232 / RS-485 / USB 转串口）与设备进行数据收发调试。
 
-串口是工控与嵌入式领域**最基础、最常用**的通信接口：PLC 编程口、变频器、电表、传感器、单片机开发板、GPS 模块等设备大多支持串口通信。Serial Debug 插件提供了完整的串口调试能力：
+串口是工控与嵌入式领域**最基础、最常用**的通信接口：PLC 编程口、变频器、电表、传感器、单片机开发板、GPS 模块等设备大多支持串口通信。Serial Monitor 插件提供了完整的串口调试能力：
 
 - 串口参数（端口、波特率、数据位、校验位、停止位、流控）一键配置；
 - 十六进制 / 文本双模式收发；
@@ -83,7 +83,7 @@
 
 PLC 的编程口 / 串口扩展口（如西门子 PPI、三菱 FX 编程口、Modbus RTU 从站口）：
 
-- 用 Serial Debug 直接与 PLC 串口通信，发送 Modbus RTU 报文（Hex 模式）；
+- 用 Serial Monitor 直接与 PLC 串口通信，发送 Modbus RTU 报文（Hex 模式）；
 - 观察 PLC 响应，验证报文格式与从站地址；
 - 排查"上位机连不上 PLC"是接线问题、参数问题还是报文问题。
 
@@ -124,7 +124,7 @@ RS-485 总线上的各类传感器（温湿度、压力、流量）：
 
 ### 第一步：打开插件
 
-在主界面插件树中找到 **Serial Debug**，创建功能实例。
+在主界面插件树中找到 **Serial Monitor**，创建功能实例。
 
 ### 第二步：选择串口与参数
 
@@ -277,10 +277,10 @@ RS-485 半双工，通常不需要 DTR/RTS 控制（现代 USB-485 转换器自�
 
 | 插件 | 协同方式 |
 |---|---|
-| Modbus Master | 串口 Modbus RTU 调试：Serial Debug 看原始报文，Modbus Master 自动组帧/解析 |
+| Modbus Master | 串口 Modbus RTU 调试：Serial Monitor 看原始报文，Modbus Master 自动组帧/解析 |
 | Modbus Parse | 将串口收到的报文粘贴到 Modbus Parse 进行帧结构解析 |
-| Modbus Slave | 用 Modbus Slave 模拟串口从站，与 Serial Debug 组成完整联调环境 |
-| TCP Forward | 串口转网络网关设备联调：串口侧与网络侧双向验证 |
+| Modbus Slave | 用 Modbus Slave 模拟串口从站，与 Serial Monitor 组成完整联调环境 |
+| TCP Forwarder | 串口转网络网关设备联调：串口侧与网络侧双向验证 |
 
 ---
 

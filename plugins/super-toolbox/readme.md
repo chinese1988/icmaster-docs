@@ -318,7 +318,7 @@ Hex → 数值时，字节数必须不少于所选类型所需长度（byte 1、
 | Modbus Master / Slave | 读回的寄存器数据按 float/int 等类型换算核对，或把设定值打包成写寄存器报文 |
 | TCP/UDP 系列 | 将日志中的报文 Del Spaces / To Upper 整理后复用 |
 | Data Hasher | 编码转换与哈希校验互补，完整的数据处理链 |
-| Serial Debug | 文本指令与 Hex 报文互转后发送 |
+| Serial Monitor | 文本指令与 Hex 报文互转后发送 |
 
 ---
 

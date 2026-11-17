@@ -228,7 +228,7 @@ TCP 面向连接、可靠、有序；UDP 无连接、开销小、实时性高、
 | UDP Multicast | 设备同时存在单播/组播两种通信时协同调试 |
 | UDP Broadcast | 局域网内广播发现设备后，再用单播与其通信 |
 | Modbus Master | 支持 Modbus UDP（Modbus 协议跑在 UDP 上）时配合使用 |
-| TCP Forward | UDP 与 TCP 互转的场景可分别验证两端 |
+| TCP Forwarder | UDP 与 TCP 互转的场景可分别验证两端 |
 
 ---
 

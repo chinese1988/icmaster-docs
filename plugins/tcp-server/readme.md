@@ -195,7 +195,7 @@ Connection ID [0] RX<-[8 bytes]:
 1. **本机回环测试**：启动 TCP Server 后，用 TCP Client 连接 `127.0.0.1:端口`，即可在单机上完成完整的服务端-客户端联调；
 2. **验证设备自动重连**：设备接入后手动断开连接，观察设备是否按预期自动重连（重连后客户端列表会出现新的连接）；
 3. **并发压力测试**：多开多个 TCP Client 实例同时连接，观察服务端的并发处理与日志稳定性；
-4. **配合 Port Forward 使用**：用 TCP Server 接收外部设备数据后，如需转发到内网其他服务，可由 TCP Forward 插件接力完成；
+4. **配合 TCP Forwarder 使用**：用 TCP Server 接收外部设备数据后，如需转发到内网其他服务，可由 TCP Forwarder 插件接力完成；
 5. **协议逆向**：让设备先接入 TCP Server，用 Hex 模式完整记录设备主动上报的报文，为协议分析与解析（配合 Modbus Parse）提供第一手素材。
 
 ---
@@ -251,7 +251,7 @@ IServerPort（IPv6）──┘
 | 插件 | 协同方式 |
 |---|---|
 | TCP Client | 本机回环测试服务端-客户端完整通信链路 |
-| TCP Forward | 接收设备数据后转发至其他内网服务 |
+| TCP Forwarder | 接收设备数据后转发至其他内网服务 |
 | Modbus Slave | 以 Modbus TCP 从站模式对外提供数据时，先验证端口监听是否正常 |
 | Network Scanner | 扫描本机端口，确认服务端口是否已被正确监听 |
 

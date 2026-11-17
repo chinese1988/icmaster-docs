@@ -295,7 +295,7 @@ TCP 报文没有 CRC/LRC（由 MBAP 长度界定），可直接解析；RTU/ASCI
 |---|---|
 | Modbus Master | 主站日志中选中报文右键 → Modbus Parse 直接解析，无需复制粘贴（也可复制到本工具解析） |
 | Modbus Slave | 从站日志中选中报文右键 → Modbus Parse 直接解析，请求/响应方向自动判定 |
-| Serial Debug | 串口抓到的 RTU 报文粘贴解析（含 CRC 校验） |
+| Serial Monitor | 串口抓到的 RTU 报文粘贴解析（含 CRC 校验） |
 | TCP Client / Server | 手工构造的报文解析验证 |
 | Data Hasher | 计算 CRC/校验值的辅助工具（配合报文核对） |
 
