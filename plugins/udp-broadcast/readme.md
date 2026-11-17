@@ -241,7 +241,7 @@ UdpConfig.CreateBroadcastConfig("0.0.0.0", port, castAddress)
 |---|---|
 | UDP Unicast | 广播发现设备后转单播通信（经典两步流程） |
 | UDP Multicast | 需要可控成员或跨网段时替代广播 |
-| Port Scanner | 广播联调前确认目标主机在线 |
+| Network Scanner | 广播联调前确认目标主机在线 |
 | Modbus Parse | 解析广播收到的 Modbus 类报文 |
 
 ---

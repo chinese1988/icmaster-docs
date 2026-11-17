@@ -231,7 +231,7 @@ Client ──> [Server 监听] ──Agent 转发──> Target
 |---|---|
 | TCP Server | 在目标机用 TCP Server 验证转发链路是否贯通 |
 | TCP Client | 用 TCP Client 连接本地转发端口，验证转发端到端可用 |
-| Port Scanner | 扫描本地端口确认转发监听已生效 |
+| Network Scanner | 扫描本地端口确认转发监听已生效 |
 | Modbus Master | 对经转发的 Modbus TCP 服务进行读写测试 |
 
 ---

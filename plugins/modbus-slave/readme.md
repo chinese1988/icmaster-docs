@@ -334,7 +334,7 @@ SendResponse（按功能码分发）
 | Serial Debug | 用 Serial Debug 观察 Modbus RTU 原始帧（串口侧抓帧） |
 | Modbus Parse | 日志区选中报文后右键 → Modbus Parse 直接解析，也可将交互报文粘贴解析，学习帧结构 |
 | TCP Client / Server | 手工构造请求帧测试从站边界行为 |
-| Port Scanner | 确认从站 TCP 端口已开放监听 |
+| Network Scanner | 确认从站 TCP 端口已开放监听 |
 
 ---
 

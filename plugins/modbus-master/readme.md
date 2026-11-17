@@ -343,7 +343,7 @@ Modbus TCP 下事务 ID 不匹配。多发生在并发轮询时请求超时、�
 | Serial Debug | 用 Serial Debug 观察 Modbus RTU 原始报文，理解帧结构 |
 | Modbus Parse | 日志区选中报文后右键 → Modbus Parse 直接解析，也可将异常报文粘贴解析，快速定位帧格式问题 |
 | TCP Client / TCP Server | 手工构造 Modbus TCP 报文，验证协议层行为 |
-| Port Scanner | 先扫描确认 502 端口开放，再连接从站 |
+| Network Scanner | 先扫描确认 502 端口开放，再连接从站 |
 
 ---
 

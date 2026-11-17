@@ -230,7 +230,7 @@ IServerPort（IPv6）──┘
 ## 八、常见问题（FAQ）
 
 **Q1：点击 Listen 提示 Service Failed to Start？**
-通常原因是端口被占用。检查本机是否有其他程序监听了该端口（可用良友工控助手的 Port Scanner 或系统 `netstat` 命令确认），换一个端口或关闭占用程序后重试。
+通常原因是端口被占用。检查本机是否有其他程序监听了该端口（可用良友工控助手的 Network Scanner 或系统 `netstat` 命令确认），换一个端口或关闭占用程序后重试。
 
 **Q2：设备能 ping 通但连不上我的服务？**
 确认：本机防火墙是否放行了该端口；设备与电脑是否在同一网段；服务是否真的启动成功（看日志的 Service Started）。
@@ -253,7 +253,7 @@ IServerPort（IPv6）──┘
 | TCP Client | 本机回环测试服务端-客户端完整通信链路 |
 | TCP Forward | 接收设备数据后转发至其他内网服务 |
 | Modbus Slave | 以 Modbus TCP 从站模式对外提供数据时，先验证端口监听是否正常 |
-| Port Scanner | 扫描本机端口，确认服务端口是否已被正确监听 |
+| Network Scanner | 扫描本机端口，确认服务端口是否已被正确监听 |
 
 ---
 

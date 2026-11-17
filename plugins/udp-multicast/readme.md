@@ -251,7 +251,7 @@ UdpConfig.CreateMultiCastConfig("0.0.0.0", port, group, ttl, loop)
 |---|---|
 | UDP Unicast | 组播发现设备后，用单播与其进行一对一通信 |
 | UDP Broadcast | 对比组播与广播的到达范围与成员管理差异 |
-| Port Scanner | 组播联调前确认相关主机在线 |
+| Network Scanner | 组播联调前确认相关主机在线 |
 | Modbus Master | Modbus 组播场景（少见）下验证协议报文 |
 
 ---

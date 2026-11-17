@@ -39,7 +39,7 @@
 
 | 插件名称 | 说明 | 核心功能 |
 |---------|------|---------|
-| [Port Scanner](./plugins/port-scanner/readme.md) | 端口扫描/主机发现 | 灵活目标规则配置、并发主机发现、自动端口扫描 |
+| [Network Scanner](./plugins/port-scanner/readme.md) | 网络扫描 | 灵活目标规则配置、并发主机发现、自动端口扫描、Ping / Traceroute 链路诊断 |
 
 ### 数据工具类
 
@@ -98,7 +98,7 @@
 
 - **Modbus 完整测试**：Modbus Master + Modbus Slave（主从联调）
 - **报文分析**：Modbus Parse 配合任意通信插件（报文解析）
-- **网络排查**：Port Scanner + TCP Client/Server（网络诊断）
+- **网络排查**：Network Scanner + TCP Client/Server（网络诊断）
 - **数据处理**：Data Hasher + Super Toolbox（数据转换与校验）
 
 ## 文档更新

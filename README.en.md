@@ -39,7 +39,7 @@ This project includes documentation for the following 13 plugins:
 
 | Plugin Name | Description | Core Features |
 |---------|------|---------|
-| [Port Scanner](./plugins/port-scanner/readme.md) | Port Scan / Host Discovery | Flexible target rule configuration, concurrent host discovery, automatic port scanning |
+| [Network Scanner](./plugins/port-scanner/readme.md) | Network Scan / Host Discovery / Diagnostics | Flexible target rule configuration, concurrent host discovery, automatic port scanning, continuous ping and traceroute diagnostics |
 
 ### Data Tools Class
 
@@ -98,7 +98,7 @@ Typical plugin combination usage scenarios:
 
 - **Complete Modbus Testing**: Modbus Master + Modbus Slave (Master-Slave Integration Debugging)
 - **Message Analysis**: Modbus Parse combined with any communication plugin (Message Parsing)
-- **Network Troubleshooting**: Port Scanner + TCP Client/Server (Network Diagnosis)
+- **Network Troubleshooting**: Network Scanner + TCP Client/Server (Network Diagnosis)
 - **Data Processing**: Data Hasher + Super Toolbox (Data Conversion and Verification)
 
 ## Document Updates
