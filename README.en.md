@@ -2,13 +2,13 @@
 
 ## Project Introduction
 
-Liangyou Industrial Control Assistant (ICMaster) is a comprehensive debugging and development toolset designed specifically for the industrial automation field. This project serves as the official plugin documentation center for Liangyou Industrial Control Assistant, compiling complete usage guides, detailed explanations of technical principles, and application scenario descriptions for 13 core plugins.
+Liangyou Industrial Control Assistant (ICMaster) is a comprehensive debugging and development toolset designed specifically for the industrial automation field. This project serves as the official plugin documentation center for Liangyou Industrial Control Assistant, compiling complete usage guides, detailed explanations of technical principles, and application scenario descriptions for 14 core plugins.
 
 Liangyou Industrial Control Assistant is committed to providing one-stop communication debugging solutions for industrial control engineers, automation integrators, and embedded developers, covering common industrial scenarios such as Modbus protocols, serial communication, network debugging, and data processing.
 
 ## Plugin List
 
-This project includes documentation for the following 13 plugins:
+This project includes documentation for the following 14 plugins:
 
 ### Communication Protocol Class
 
@@ -47,6 +47,12 @@ This project includes documentation for the following 13 plugins:
 |---------|------|---------|
 | [Data Hasher](./plugins/data-hasher/readme.md) | Data Hashing | Data hash, file hash, support for multiple algorithms |
 | [Super Toolbox](./plugins/super-toolbox/readme.md) | Super Toolbox | String and Hex conversion, URL encoding/decoding, Base64 encoding/decoding, JWT decoding |
+
+### Encryption & Security
+
+| Plugin Name | Description | Core Features |
+|---------|------|---------|
+| [Crypto Toolkit](./plugins/crypto-toolkit/readme.md) | Crypto Toolkit | RSA / AES encryption and signatures, SM2 / SM4 (Chinese national standards), key format conversion |
 
 ## Application Scenarios
 
@@ -100,6 +106,7 @@ Typical plugin combination usage scenarios:
 - **Message Analysis**: Modbus Parse combined with any communication plugin (Message Parsing)
 - **Network Troubleshooting**: Network Scanner + TCP Client/Server (Network Diagnosis)
 - **Data Processing**: Data Hasher + Super Toolbox (Data Conversion and Verification)
+- **Encryption Integration**: Crypto Toolkit + any communication plugin (end-to-end verification of encrypted links)
 
 ## Document Updates
 
