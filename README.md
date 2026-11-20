@@ -52,7 +52,7 @@
 
 | 插件名称 | 说明 | 核心功能 |
 |---------|------|---------|
-| [Crypto Toolkit](./plugins/crypto-toolkit/readme.md) | 加密算法工具箱 | RSA / AES 加解密与签名验签、国密 SM2 / SM4、密钥格式转换 |
+| [Cipher Toolkit](./plugins/crypto-toolkit/readme.md) | 加密算法工具箱 | RSA / AES 加解密与签名验签、国密 SM2 / SM4、密钥格式转换 |
 
 ## 应用场景
 
@@ -106,7 +106,7 @@
 - **报文分析**：Modbus Parse 配合任意通信插件（报文解析）
 - **网络排查**：Network Scanner + TCP Client/Server（网络诊断）
 - **数据处理**：Data Hasher + Super Toolbox（数据转换与校验）
-- **加密联调**：Crypto Toolkit + 任意通信插件（加密链路的端到端验证）
+- **加密联调**：Cipher Toolkit + 任意通信插件（加密链路的端到端验证）
 
 ## 文档更新
 

@@ -52,7 +52,7 @@ This project includes documentation for the following 14 plugins:
 
 | Plugin Name | Description | Core Features |
 |---------|------|---------|
-| [Crypto Toolkit](./plugins/crypto-toolkit/readme.md) | Crypto Toolkit | RSA / AES encryption and signatures, SM2 / SM4 (Chinese national standards), key format conversion |
+| [Cipher Toolkit](./plugins/crypto-toolkit/readme.md) | Cipher Toolkit | RSA / AES encryption and signatures, SM2 / SM4 (Chinese national standards), key format conversion |
 
 ## Application Scenarios
 
@@ -106,7 +106,7 @@ Typical plugin combination usage scenarios:
 - **Message Analysis**: Modbus Parse combined with any communication plugin (Message Parsing)
 - **Network Troubleshooting**: Network Scanner + TCP Client/Server (Network Diagnosis)
 - **Data Processing**: Data Hasher + Super Toolbox (Data Conversion and Verification)
-- **Encryption Integration**: Crypto Toolkit + any communication plugin (end-to-end verification of encrypted links)
+- **Encryption Integration**: Cipher Toolkit + any communication plugin (end-to-end verification of encrypted links)
 
 ## Document Updates
 
