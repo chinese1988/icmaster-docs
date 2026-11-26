@@ -1,13 +1,13 @@
 # Cipher Toolkit（加密算法工具箱）
 
-> 加密与签名工具 —— 一个窗口完成 RSA / AES 与国密 SM2 / SM4 的加解密、签名验签与密钥格式转换。
+> 加密与签名工具 —— 一个窗口完成 RSA / AES / AES-GCM 与国密 SM2 / SM4 / SM4-GCM 的加解密、签名验签与密钥格式转换。
 > 面向协议对接、密钥调试、固件签名校验与国密改造验证场景。
 
 ---
 
 ## 一、总体概览
 
-**Cipher Toolkit** 是良友工控助手（ICMaster）内置的加密算法工具箱，把工程对接中最常用的四类加密算法收进同一窗口，六个选项卡一算法一页，切页即切换算法，不必在多个命令行、在线网站或自写脚本之间来回倒腾。
+**Cipher Toolkit** 是良友工控助手（ICMaster）内置的加密算法工具箱，把工程对接中最常用的四类加密算法收进同一窗口，七个选项卡一页一类，切页即切换算法，不必在多个命令行、在线网站或自写脚本之间来回倒腾。
 
 加密算法在工程中的用途主要落在三处：
 
@@ -19,16 +19,18 @@
 
 - **RSA Cipher**：公钥加密、私钥解密，支持 6 种填充，密钥可在 4 种封装格式间互转；
 - **RSA Sign**：私钥签名、公钥验签，4 种摘要算法；
-- **AES**：128 / 192 / 256 位密钥，CBC / ECB / CFB 三种模式，4 种填充；
+- **AES**：128 / 192 / 256 位密钥，CBC / ECB / CFB8 / CFB128 / CTR / OFB 六种模式，4 种填充；
 - **SM2 Cipher**：国密椭圆曲线加解密，三条曲线、两种密文排列；
 - **SM2 Sign**：国密签名验签，支持自定义用户 ID；
-- **SM4**：国密分组密码，CBC / ECB 两种模式，4 种填充。
+- **SM4**：国密分组密码，CBC / ECB / CTR / CFB128 / OFB 五种模式，4 种填充；
+- **AES / SM4 GCM**：认证加密（AEAD），加密同时产出认证标签，可挂 AAD，解密先验签再出明文。
 
 ### 特性速览
 
 | 特性 | 说明 |
 |---|---|
-| 算法覆盖 | RSA 加解密与签名验签、AES、国密 SM2 加解密与签名验签、国密 SM4 |
+| 算法覆盖 | RSA 加解密与签名验签、AES、AES-GCM、国密 SM2 加解密与签名验签、国密 SM4、国密 SM4-GCM |
+| 模式覆盖 | AES 六种（CBC / ECB / CFB8 / CFB128 / CTR / OFB）、SM4 五种（CBC / ECB / CTR / CFB128 / OFB）；CFB128 与 Java `AES/CFB`、OpenSSL `-aes-256-cfb` 逐字节一致 |
 | 数据输入 | Text 文本（按所选编码转字节）与 Hex 十六进制两种输入 |
 | 结果输出 | 密文 / 签名可选 Base64 或小写 Hex |
 | 编码可选 | 文本输入支持 UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK / ANSI，与 Data Hasher、Super Toolbox 共用同一份编码集 |
@@ -37,6 +39,7 @@
 | 密钥自动识别 | RSA 公钥/私钥粘贴即用：PEM 与 Base64 自动区分，PKCS#8 与 PKCS#1 自动识别 |
 | 密钥文件 | 公钥、私钥可分别从文件加载或保存到文件；也可把密钥对存成单个文件，便于备份与移交 |
 | 国密完整 | SM2 三条曲线（sm2p256v1 / wapi192v1 / wapip192v1）、C1C2C3 与 C1C3C2 双排列、SM2 用户 ID 可填 |
+| 认证加密 | AES-GCM / SM4-GCM：12 字节 nonce、标签 12~16 字节可调、支持 AAD 与两种标签排列，同一 nonce 重复使用会被警告 |
 | 错误提示 | 输入非法（奇数长度 Hex、非法字符、非法 Base64、密钥缺失）逐一明确报错，不静默失败 |
 | 结果着色 | 成功绿色、错误红色，结果区追加输出便于连续比对 |
 
@@ -63,7 +66,7 @@
 
 > 加密与解密必须使用**同一种填充**，否则解出来是乱码或直接报错。跨系统对接时先确认对端用的是 PKCS#1 还是 OAEP——这是 RSA 对接失败最常见的原因。
 
-- **可加密的明文长度有上限**：受填充占用影响，2048 位密钥 + OAEP/SHA-256 最多约 190 字节，PKCS#1 约 245 字节，裸 RSA 上限为密钥字节数（2048 位 = 256 字节）。超长会直接报错——RSA 不适合加密大块数据，工程上的做法是用 RSA 加密一个对称密钥，再用 AES/SM4 加密业务数据；
+- **可加密的明文长度有上限**：受填充占用影响，2048 位密钥 + OAEP/SHA-256 最多约 190 字节，PKCS#1 约 245 字节，裸 RSA 上限为**密钥字节数减 1**（2048 位 = 255 字节；BouncyCastle 的裸 RSA 按 `GetInputBlockSize()` 返回 255，不是 256）。超长会直接报错——RSA 不适合加密大块数据，工程上的做法是用 RSA 加密一个对称密钥，再用 AES/SM4 加密业务数据；
 - **加密结果长度固定**：密文长度恒等于密钥字节数（2048 位 = 256 字节），与明文长短无关；
 - **解密结果双输出**：解密后同时给出按所选编码还原的文本与原始 Hex，文本乱码时可从 Hex 判断是否解对了。
 
@@ -90,31 +93,40 @@
 |---|---|---|
 | CBC | 需要 | **默认值**，最常用的块链接模式，相同明文连续加密结果不同，安全性优于 ECB |
 | ECB | 不需要 | 相同明文块产生相同密文块，会泄露数据结构，仅用于兼容老协议 |
-| CFB8 | 需要 | 8 位反馈（CFB8），与 OpenSSL `-aes-256-cfb` / Java `AES/CFB`（CFB128）**不互通**；**填充自动固定为 None**，密文与明文等长 |
+| CFB8 (8-bit feedback) | 需要 | 8 位反馈（.NET 的 `CipherMode.CFB`），对应 OpenSSL `-aes-256-cfb8` |
+| CFB128 (Java default) | 需要 | 128 位反馈，对应 Java `AES/CFB`、OpenSSL `-aes-256-cfb`——这两者的默认语义就是它，对接时**先试这一项** |
+| CTR | 需要 | 计数器模式，对应 Java `AES/CTR/NoPadding`、OpenSSL `-aes-256-ctr`；IV 即初始计数器块 |
+| OFB | 需要 | 输出反馈，对应 OpenSSL `-aes-256-ofb` |
+
+- **流式模式（CFB8 / CFB128 / CTR / OFB）不填充**：填充下拉会被固定为 None 并置灰，密文与明文等长，明文也不要求块对齐；切回 CBC / ECB 会自动恢复你原先选的填充；
+- **流式模式没有完整性校验**：密钥错、密文被截断都不会报错，只是解出无意义的数据（块模式至少会报 `Padding is invalid`）。结果区会补一行橙色的 `Note:` 说明，判断是否解对要靠已知明文或 Hex 比对；
+- **CFB8 与 CFB128 不互通**：两者只有密文第 1 个字节相同，第 2 个字节起就分叉。对接 OpenSSL `-aes-256-cfb`、Java `AES/CFB` 这类 128 位反馈的实现请选 **CFB128**，只有对端明确声明 CFB8 时才选 CFB8。选错时两边都能"成功"加解密各自的数据，问题要到对接现场才炸——下拉里的括号就是为了不让这两项选混；
+- **CTR 的 IV 是初始计数器块**：同一密钥下**绝不可复用**，否则两条明文的异或值直接泄露。计数器按整块 128 位大端自增（OpenSSL / Java / BouncyCastle 的共同口径），不支持 RFC 3686 那种"32 位计数器 + 96 位 nonce"的变体；
 
 - **填充（Padding）**：PKCS7（默认）/ Zeros / ANSIX923 / None。块模式（CBC、ECB）下明文不是 16 字节整数倍时必须填充，只有确认对端也按"不填充 + 自行对齐"处理时才选 None；
+- **Zeros 填充不可逆**：加密时补 `00` 到整块，解密时**不剥除**，所以解出来的 Text 尾部是一串 NUL（肉眼几乎看不见）、长度是 16 的整数倍。二进制数据请用 PKCS7；选 Zeros 时结果区会补一行 `Note:` 说明这一点；
 - 不提供 ISO10126 填充：.NET Core 起该填充在 AES 上会直接抛 `PlatformNotSupportedException`，放出来只会误导；
-- **IV 取值**：CBC / CFB8 必须给出 16 字节 IV（Base64），**同一密钥下每次加密都应用新的随机 IV** 并随密文一起传给对端；IV 不是密钥，可以明文传输；
-- **Generate Key** 会一次性生成配套的 Key 与 IV，省去自己凑随机数；
-- **CFB8 的填充固定为 None**（下拉会置灰）：CFB 按标准是流式用法，不需要填充，OpenSSL / Java / BouncyCastle 的 CFB 也从不填充；而 .NET 在 CFB 模式下若保留填充，会在密文尾部多补 1 个字节、并在解密对端数据时直接抛 `Padding is invalid and cannot be removed.`。所以选 CFB8 时填充一律按 None 处理，切回 CBC / ECB 会自动还原你原先选的填充；
-- **CFB8 与 CFB128 不互通**：本页走 .NET 的 8 位反馈实现，与 OpenSSL `-aes-256-cfb`、Java `AES/CFB`（均为 128 位反馈）只有密文第 1 个字节相同，第 2 个字节起就不同。要与这类实现对端交换数据，请改用 CBC（对端按块对齐），或换用支持 CFB128 的库；CFB8 的常见用途是对接同样声明 CFB8 的老设备与协议。
+- **IV 取值**：CBC / CFB8 / CFB128 / CTR / OFB 必须给出 16 字节 IV（Base64），**同一密钥下每次加密都应用新的随机 IV** 并随密文一起传给对端；IV 不是密钥，可以明文传输；**ECB 不使用 IV**，切到 ECB 时 IV 输入框会置灰并在 hint 中说明（算法层本来就会忽略它，置灰是为了避免"填了却没生效"）；
+- **Generate Key** 会一次性生成配套的 Key 与 IV，省去自己凑随机数。
 
 ### 4. SM2 Cipher（国密椭圆曲线加解密）
 
 SM2 是国家密码管理局发布的椭圆曲线公钥算法（GB/T 32918），在政务、能源、金融等国产化改造项目中替代 RSA。
 
 - **曲线（Curve）**：`sm2p256v1`（默认，国密标准推荐曲线）、`wapi192v1`、`wapip192v1`。对接时以对端声明的曲线为准，曲线不一致无法互通；
-- **密钥表示**：SM2 密钥在本页用 **Hex** 表示（国密生态中公私钥通常按 Hex 交换）。**长度随曲线而定**：默认曲线 `sm2p256v1` 公钥 65 字节（`04` 前缀 + X + Y）、私钥 32 字节，部分国内 SDK 会省略 `04` 前缀只给 64 字节，两种写法都能导入；两条 192 位曲线（`wapi192v1` / `wapip192v1`）为公钥 49 字节（或 48 字节 X‖Y）、私钥 24 字节。按 65 / 32 字节填入 192 位曲线会直接报错；
+- **密钥表示**：SM2 密钥在本页用 **Hex** 表示（国密生态中公私钥通常按 Hex 交换）。**长度随曲线而定**：默认曲线 `sm2p256v1` 公钥 65 字节（`04` 前缀 + X + Y）、私钥 32 字节，部分国内 SDK 会省略 `04` 前缀只给 64 字节，两种写法都能导入；两条 192 位曲线（`wapi192v1` / `wapip192v1`）为公钥 49 字节（或 48 字节 X‖Y）、私钥 24 字节。**公钥必须按上表长度填**，按 65 / 49 字节以外的长度填会直接报错；192 位曲线的私钥还额外接受 32 字节写法（前 8 字节为 `00`，是本工具 6.0.0 之前导出的旧格式），新生成的密钥一律按 24 字节写出；
 - **密文排列（Cipher Mode）**：`C1C2C3`（默认，国密标准）与 `C1C3C2`（新版标准与部分 SDK 采用）。这两个排列装的是同样三段数据，只是顺序不同，跨系统对接时必须与对端一致；
 - **密文长度** = 明文长度 + C1 + 32（C3 摘要），其中 C1 = 1 + 2 × 坐标字节数。默认曲线 `sm2p256v1` 坐标 32 字节，C1 为 65 字节，所以密文比明文长 **97 字节**；`wapi192v1` / `wapip192v1` 坐标 24 字节，C1 为 49 字节，只长 **81 字节**。无论哪条曲线，SM2 密文都比明文长得多，这是正常现象；
+- **C1 的 `04` 前缀可有可无**：本工具输出的 C1 带 `04`（未压缩点编码），而部分设备 / SDK 省掉这一个字节，解密时两种写法都能识别，不必手工补 `04`；反过来，只有 96 / 80 字节这种"少了点前缀"的密文才会被判定为长度不足；
 - 密文默认按 **Hex** 显示（国密对接的常见交换格式），可切到 Base64。
 
 ### 5. SM2 Sign（国密签名验签）
 
 - **曲线**同上三选一，签名与验签必须同曲线；
 - **用户 ID（ID）**：SM2 签名在计算摘要前要把用户 ID 拼进被签数据，标准缺省值为 `1234567812345678`，框内已预填该值；**清空后同样按缺省值处理**，与只按"私钥 + 数据"实现的对接方也能对上；若对端用了自定义 ID（部分平台把设备编号、账号当 ID），在此填入即可；
-- **签名长度不固定**：SM2 签名是 DER 编码的 `SEQUENCE{r, s}`，r、s 的最高位为 0 时会省掉前导零字节，所以典型长度是 70~72 字节。**不要用固定长度去校验或拼接 SM2 签名**；
-- **签名格式**默认 Hex，可切 Base64；验签结论与 RSA 页一致（`Signature valid.` / `Signature INVALID.`）。
+- **签名长度不固定**：SM2 签名是 DER 编码的 `SEQUENCE{r, s}`，r、s 的最高位为 0 时会省掉前导零字节，所以 `sm2p256v1` 的长度在 70~72 字节之间浮动，两条 192 位曲线在 54~56 字节之间。**不要用固定长度去校验或拼接 SM2 签名**；
+- **签名编码**：本页生成的签名**恒为 DER**；验签时除了 DER，还能直接接受部分设备 / SDK 交换的 `r‖s` 定长拼接（`sm2p256v1` 64 字节、192 位曲线 48 字节），两种写法按长度自动识别，不必手工转换；
+- **输出编码**默认 Hex，可切 Base64；验签结论与 RSA 页一致（`Signature valid.` / `Signature INVALID.`）。
 
 > 对接排查顺序：曲线 → 用户 ID → 签名格式。三者任一不一致都会验签失败，而报错信息都只说"无效"，所以必须逐项核对。
 
@@ -123,12 +135,30 @@ SM2 是国家密码管理局发布的椭圆曲线公钥算法（GB/T 32918），
 SM4 是国家密码标准的分组密码（GB/T 32907），密钥与分组长度都固定为 128 位，作用与 AES 对应。
 
 - **固定 128 位**：所以本页没有密钥长度选项，密钥必须是 16 字节（Base64）；
-- **模式**：CBC（默认）/ ECB，与 AES 相同的语义，CBC 必须给 IV；
+- **模式**：CBC（默认）/ ECB / CTR / CFB128 / OFB，语义与 AES 页的同名模式一致（CBC、ECB 为块模式，后三种为流式用法），除 ECB 外都必须给 IV；
 - **填充**：PKCS7（默认）/ PKCS5 / Zero / NoPadding。PKCS5 与 PKCS7 在 16 字节分组下等价（PKCS5 原本只定义 8 字节分组），保留两项是为了与按 PKCS5 命名的对端对齐；
-- 选 NoPadding 时明文必须是 16 字节的整数倍，否则直接报错提示长度不符；
+- **流式模式（CTR / CFB128 / OFB）不填充**：填充下拉固定为 NoPadding 并置灰，密文与明文等长、明文不要求块对齐。与 AES 页一样，这三项没有完整性校验——密钥错或密文被截断都只会解出无意义的数据，结果区会补一行橙色 `Note:`；CTR 的 IV 是初始计数器块，同一密钥下绝不可复用；
+- **Zero 填充会吃掉尾部 `00`**：加密时用 `00` 补齐最后一块，解密时把明文尾部所有 `00` 一并剥掉，所以长度会变短、真正以 `00` 结尾的数据无法还原（这一点与 AES 页的 `Zeros` **相反**——.NET 的 `Zeros` 解密时不剥除）。二进制数据请用 PKCS7；选 Zero 时结果区会补一行 `Note:` 说明；
+- 选 NoPadding 时明文必须是 16 字节的整数倍（**只对块模式 CBC / ECB 有效**，流式模式按字节处理、不受此限），否则直接报错提示长度不符；
 - **Generate Key** 一次生成配套的 Key 与 IV（各 16 字节，Base64）。
 
-### 7. 密钥文件读写（RSA / SM2）
+### 7. GCM（AES-GCM / SM4-GCM，认证加密）
+
+GCM 是“加密 + 校验”一体的模式（AEAD）：加密时同时产出一个认证标签，解密时先验标签、再出明文，密文或标签被改过一个字节就整体拒绝。而 CBC / ECB 只保证机密性，密钥或 IV 不对时解出来只是一堆乱码，看不出数据有没有被篡改——这也是对端越来越多改用 GCM 的原因（Java 的 `AES/GCM/NoPadding`、国密网关的 SM4-GCM 都是这类）。
+
+AES-GCM 与 SM4-GCM 的参数模型完全一致，因此共用一页，由页内 **Algorithm** 切换：
+
+- **密钥**：AES 支持 128 / 192 / 256 位，SM4 固定 128 位（16 字节），均用 Base64 表示。切换算法时，若已填的密钥长度与新算法不匹配，密钥框会被清空并在结果区说明——避免拿着 32 字节的 AES 密钥去跑 SM4 才报错；
+- **Nonce（12 字节，Base64）**：GCM 的随机量叫 nonce，**长度固定 12 字节**，不是 CBC 的 16 字节 IV，填 16 字节会直接报错。同一个密钥下**每条消息都必须换一个新的 nonce**：重用不仅会泄露两条明文的异或值，还会让人伪造认证标签，危害比 CBC 的 IV 重用严重得多。所以这一页单独提供 **New Nonce** 按钮，只换 nonce、不动密钥；若用同一组 Key + Nonce 连按两次 Encrypt，结果区会给出橙色警告；
+- **认证标签（Tag Size）**：12 / 13 / 14 / 15 / 16 字节，**默认 16 字节**（128 位）。双方必须取同一个值，否则解密一律报认证失败；
+- **AAD（附加认证数据）**：可留空。填了就会参与标签计算但不被加密，适合挂“设备号 / 时间戳 / 报文头”这类既要明文传输、又必须防篡改的字段。解密时 AAD 必须与加密时完全一致（少一个空格都算不一致）。AAD 的解析格式跟随 **Data** 下拉：选 Text 按当前编码转字节，选 Hex 按十六进制字节。输入框是单行，最多 32767 个字符（Hex 方式约合 16 KB 字节）；AAD 实际通常只有几十字节，太长既填不进去也没有安全收益；
+- **Payload（标签排列）**：`Cipher | Tag`（默认，与 Java、OpenSSL 一致）或 `Tag | Cipher`（部分 .NET 与国产实现）。排列选错的表现是认证失败，不是乱码；
+- **Data / Cipher / Encoding**：与 AES、SM4 页一致——输入可 Text 或 Hex，密文与标签可 Base64 或 Hex；
+- **Generate Key** 一次生成配套的 Key 与 Nonce，结果区还会单独回显一行 `Tag:`，方便只取标签的场景；日志里的算法名带实际位长（如 `AES-256-GCM`）。
+
+> 认证失败时结果区只给一句 `Authentication failed`，并列出需要逐项核对的内容（密钥、nonce、AAD、标签长度、排列顺序）。GCM 不会告诉你具体错在哪一项——能区分“标签错”与“数据错”的实现本身就是一种攻击入口。
+
+### 8. 密钥文件读写（RSA / SM2）
 
 非对称算法的密钥通常来自文件（OpenSSL 导出的 PEM、设备厂商给的 txt），每次复制粘贴既麻烦又容易粘错。四个非对称页都提供文件读写：
 
@@ -146,9 +176,10 @@ SM4 是国家密码标准的分组密码（GB/T 32907），密钥与分组长度
 - **写文件用 UTF-8 无 BOM**：否则 BOM 会被当成密钥正文的第一个字节，读回去解析失败；
 - SM2 页的密钥是 Hex 语义，文件内容即 Hex 文本，读入后统一转小写，便于和别处的密钥逐字符比对。
 
-### 8. 结果区与清理
+### 9. 结果区与清理
 
 - 结果区**追加输出**，连续操作的历史记录保留，便于对比"改一个参数后结果变了没有"；需要重来点 **Clear**；
+- 只想清结果、保留输入时，在结果区点右键选 **Clear**：它只清结果区，输入框、Signature 框、密钥与各选项都不动；
 - 成功信息绿色、错误信息红色，一眼可辨；
 - **Clear 不清空密钥**：连续对多段数据加解密时，密钥是最不愿重贴的内容。RSA Sign / SM2 Sign 页的 Clear 还会一并清空签名框。
 
@@ -161,7 +192,7 @@ SM4 是国家密码标准的分组密码（GB/T 32907），密钥与分组长度
 平台文档给出"RSA 公钥 + AES 密钥"，但自己算出来的密文对方解不开：
 
 - 用 RSA Cipher 的 **Convert** 把平台给的密钥转成项目里需要的封装格式（如 Java 侧要 PKCS#8）；
-- 用 AES 页逐项比对模式（CBC / ECB）、填充（PKCS7 / Zeros）、IV 与编码——这四项任一不同结果就完全不同；
+- 用 AES 页逐项比对模式（CBC / ECB / CFB8 / CFB128 / CTR / OFB）、填充（PKCS7 / Zeros）、IV 与编码——这四项任一不同结果就完全不同。文档只写"CFB"时先试 CFB128（Java / OpenSSL 的默认口径），写成 CFB8 才选 CFB8；
 - 用 RSA Sign 复现对方的签名算法，验证签名串是否一致。
 
 ### 场景二：固件 / 升级包签名校验
@@ -186,6 +217,7 @@ SM4 是国家密码标准的分组密码（GB/T 32907），密钥与分组长度
 
 - 亲手改一个字节看验签失败，理解摘要与签名的关系；
 - 对比 ECB 与 CBC 模式下相同明文块的密文差异，理解为什么 ECB 不安全；
+- 用同一组 Key / IV 分别跑 CFB128、CTR、OFB：前 16 字节密文完全相同，从第二块起才分叉——这正是"拿一小段明文试一下就以为模式选对了"会翻车的原因；
 - 观察 AES 与 SM4 的密文长度、填充对齐行为。
 
 ---
@@ -194,7 +226,7 @@ SM4 是国家密码标准的分组密码（GB/T 32907），密钥与分组长度
 
 ### 第一步：打开插件
 
-在主界面插件树中找到 **Cipher Toolkit**，创建功能实例。窗口底部有六个选项卡：`RSA Cipher` / `RSA Sign` / `AES` / `SM2 Cipher` / `SM2 Sign` / `SM4`，默认停在 **RSA Cipher**。
+在主界面插件树中找到 **Cipher Toolkit**，创建功能实例。窗口底部有七个选项卡：`AES` / `SM4` / `AES / SM4 GCM` / `RSA Cipher` / `RSA Sign` / `SM2 Cipher` / `SM2 Sign`——三个分组密码在前，非对称算法在后，默认停在 **AES**。
 
 ### 第二步：生成一对密钥（以 RSA 为例）
 
@@ -266,7 +298,7 @@ Hex: 68656c6c6f2072736120e59bb4e4bca0
               Input → [Sign] [Verify] …… [Copy] [Clear] → Result
 ```
 
-六个选项卡共用同一套骨架：**顶部密钥区 → 下方左栏参数 + 右栏输入/结果**，切页时只有字段内容变化。
+七个选项卡共用同一套骨架：**顶部密钥区 → 下方左栏参数 + 右栏输入/结果**，切页时只有字段内容变化。
 
 - **顶部密钥区**：对称算法是一条「Key Size + Generate Key」生成行，加 Key、IV 两行；非对称算法左边是「造密钥」的按钮与参数，右边把公钥、私钥拆成两个页签，各自的 `Load… / Save…` 就贴在密钥框上方——单把密钥的读写不必再在两行长列表里找按钮；
 - **密钥区与下方两栏之间也有一条可拖动的分隔条**：密钥框想看全文时把密钥区往上拉，想把参数与结果做得更宽时往下压；窗体缩放时密钥区高度保持不变，多出来的高度都留给下方两栏；
@@ -280,14 +312,15 @@ Hex: 68656c6c6f2072736120e59bb4e4bca0
 
 | 选项卡 | 密钥区（左 / 右） | 左栏参数（标签在上） | 操作条 |
 |---|---|---|---|
+| AES | 一条生成行：Key Size + Generate Key，下面 Key、IV | Mode / Padding / Data / Cipher / Encoding | Encrypt、Decrypt、Copy、Clear |
+| SM4 | 一条生成行：Generate Key，下面 Key、IV | Mode / Padding / Data / Cipher / Encoding | Encrypt、Decrypt、Copy、Clear |
+| AES / SM4 GCM | 一条生成行：Algorithm、Key Size、Generate Key、New Nonce，下面 Key、Nonce | Tag Size / Payload / Data / Cipher / AAD / Encoding | Encrypt、Decrypt、Copy、Clear |
 | RSA Cipher | 左：Generate、Convert、Load Pair…、Save Pair…、Key Size、Key Format<br>右：Public Key / Private Key 两页签 | Padding / Data / Cipher / Encoding | Encrypt、Decrypt、Copy、Clear |
 | RSA Sign | 同上 | Digest / Data / Sign Fmt / Encoding | Sign、Verify、Copy、Clear（Signature 在 Input 上方） |
-| AES | 一条生成行：Key Size + Generate Key，下面 Key、IV | Mode / Padding / Data / Cipher / Encoding | Encrypt、Decrypt、Copy、Clear |
 | SM2 Cipher | 左：Generate、Load Pair…、Save Pair…、Curve<br>右：Public Key / Private Key 两页签 | Cipher Mode / Data / Cipher / Encoding | Encrypt、Decrypt、Copy、Clear |
 | SM2 Sign | 同上 | User ID（预填标准缺省值）/ Data / Sign Fmt / Encoding | Sign、Verify、Copy、Clear（Signature 在 Input 上方） |
-| SM4 | 一条生成行：Generate Key，下面 Key、IV | Mode / Padding / Data / Cipher / Encoding | Encrypt、Decrypt、Copy、Clear |
 
-**Clear 固定在最右侧且为红色**：六个页面位置一致，连续操作后想清屏时不必找按钮在哪。**Load Pair… / Save Pair… 只出现在四页非对称算法上**，对称算法一对 Key/IV 直接粘贴更快。
+**Clear 固定在最右侧且为红色**：七个页面位置一致，连续操作后想清屏时不必找按钮在哪。**Load Pair… / Save Pair… 只出现在四页非对称算法上**，对称算法一对 Key/IV 直接粘贴更快。
 
 ### 密钥文件
 
@@ -340,7 +373,7 @@ MIIEvQIBADANBgkq...
 | 页 | 公钥 | 私钥 |
 |---|---|---|
 | RSA Cipher / RSA Sign | 以 `-----BEGIN` 开头按 PEM 解析，否则按 Base64 解析 | 同上；纯 Base64 时自动先试 PKCS#8，再试 PKCS#1 |
-| SM2 Cipher / SM2 Sign | Hex，长度随曲线：`sm2p256v1` 65 字节（带 `04` 前缀）或 64 字节（X‖Y）；192 位曲线 49 / 48 字节 | Hex，`sm2p256v1` 32 字节；192 位曲线 24 字节 |
+| SM2 Cipher / SM2 Sign | Hex，长度随曲线：`sm2p256v1` 65 字节（带 `04` 前缀）或 64 字节（X‖Y）；192 位曲线 49 / 48 字节 | Hex，`sm2p256v1` 32 字节；192 位曲线 24 字节（旧版工具按 32 字节、前 8 字节 `00` 导出的写法也接受） |
 
 RSA 密钥粘贴时**不需要指定格式**：PEM 与 Base64 由首行标记自动区分，PKCS#1 与 PKCS#8 也由解析结果自动判定（两者的 DER 结构互斥，不会解析错）。只有"生成"和"转换"时才需要选 Key Format——它决定**输出**成哪种写法。
 
@@ -353,7 +386,7 @@ RSA 密钥粘贴时**不需要指定格式**：PEM 与 Base64 由首行标记自
 | PEM / PKCS#1 | `-----BEGIN RSA PRIVATE KEY-----` | OpenSSL traditional（`openssl genrsa`） |
 | PEM / PKCS#8 | `-----BEGIN PRIVATE KEY-----` | OpenSSL 新版（`openssl genpkey`）、主流云平台 |
 
-公钥只有两种写法（PKCS#1/PKCS#8 对公钥无区别），选任意 Base64 项输出 Base64，选任意 PEM 项输出 PEM。
+公钥的输出只有一种结构：X.509 SubjectPublicKeyInfo（PEM 首行 `-----BEGIN PUBLIC KEY-----`，即 OpenSSL 默认的公钥写法），所以 Key Format 只决定写 Base64 还是 PEM，不改变结构。导入比输出宽松：SPKI 与 PKCS#1 裸公钥（`-----BEGIN RSA PUBLIC KEY-----`，`openssl rsa -RSAPublicKey_out` 的产物）都能识别，但导出统一写成 SPKI。
 
 ---
 
@@ -361,11 +394,11 @@ RSA 密钥粘贴时**不需要指定格式**：PEM 与 Base64 由首行标记自
 
 1. **先用默认值跑通再对齐对端**：默认组合（RSA/OAEP-SHA256、AES-256/CBC/PKCS7、SM2/sm2p256v1/C1C2C3、SM4/CBC/PKCS7）覆盖多数标准实现，跑通后再逐项改成对端的参数，改动与结果一一对应，排查有据可依；
 2. **一次只改一个参数**：AES 对接失败时，依次确认密钥长度 → 模式 → 填充 → IV → 编码，五项同时改会失去判断依据；
-3. **用密文长度快速判断模式**：AES 密文长度等于明文长度 → 多半是 CFB8 或 NoPadding；等于上取整的 16 倍数 → 块模式 + 填充。SM2 密文长度 = 明文 + 97（`sm2p256v1`）或 + 81（两条 192 位曲线）；
+3. **用密文长度快速判断模式**：AES 密文长度等于明文长度 → 多半是 CFB8 / CFB128 / CTR / OFB，或块模式选了 NoPadding；等于上取整的 16 倍数 → 块模式 + 填充。SM2 密文长度 = 明文 + 97（`sm2p256v1`）或 + 81（两条 192 位曲线）；
 4. **Convert 是格式搬运工**：拿到一份不知格式的 RSA 私钥，粘进框里点 Convert 选目标格式，比用 OpenSSL 命令行更快，也不会因忘记 `-traditional` 参数而导出成另一种封装；
 5. **验签失败是诊断工具**：改一个字节观察从 valid 变 INVALID，可确认链路本身没问题；再用同一组参数比对对端的签名值，即可把问题锁定在"数据"还是"算法"；
-6. **IV 每次都要新**：同一密钥复用同一 IV 会削弱 CBC 的安全性。CBC / CFB8 每次加密前点一次 Generate Key（会同时给出新 Key 与新 IV），或自行更换 IV；
-7. **SM2 签名别比长度**：70~72 字节都合法，比长度会误判。要比对就比 Base64/Hex 解码后的字节，或在同一 ID 与曲线下直接验签；
+6. **IV 每次都要新**：除 ECB 外的模式（CBC / CFB8 / CFB128 / CTR / OFB）每次加密前点一次 Generate Key（会同时给出新 Key 与新 IV），或自行更换 IV。所有模式都要求 IV 不可复用，CTR / OFB 尤其致命——同一组 (Key, IV) 复用两次，两条明文的异或值就直接泄露；
+7. **SM2 签名别比长度**：`sm2p256v1` 70~72 字节、192 位曲线 54~56 字节都合法，比长度会误判。要比对就比 Base64/Hex 解码后的字节，或在同一 ID 与曲线下直接验签；
 8. **敏感密钥不出本机**：全部计算在本地完成，不需要把私钥贴到在线工具里。
 
 ---
@@ -374,7 +407,7 @@ RSA 密钥粘贴时**不需要指定格式**：PEM 与 Base64 由首行标记自
 
 ### 算法实现来源
 
-六个页面的全部加解密、签名验签能力都由 **Smart.Security 6.0.0** 提供（底层为 BouncyCastle.Cryptography），插件本身只做三件事：界面数据整理、密钥文本导入导出、结果着色输出。
+七个页面的全部加解密、签名验签能力都由 **Smart.Security 6.2.0** 提供（底层为 BouncyCastle.Cryptography），插件本身只做三件事：界面数据整理、密钥文本导入导出、结果着色输出。
 
 | 页面 | 调用 |
 |---|---|
@@ -384,34 +417,41 @@ RSA 密钥粘贴时**不需要指定格式**：PEM 与 Base64 由首行标记自
 | SM2 Cipher | `SmartSM2Cipher.GenerateSM2KeyPair` / `Encrypt` / `Decrypt` |
 | SM2 Sign | `SmartSM2Cipher.Sign` / `VerifySign` |
 | SM4 | `SmartSM4Cipher.GenerateKey` / `Encrypt` / `Decrypt` |
+| AES / SM4 GCM | `SmartAESGcmCipher` / `SmartSM4GcmCipher` 的 `GenerateKey` / `GenerateNonce` / `Encrypt` / `Decrypt`（用 byte[] 重载，标签与密文由本页按 Payload 下拉拼接） |
 
 ### 参数映射
 
 - **RSA 填充**：下拉项一一映射到 `RSAPadding`（`PKCS1Padding` / `OAEPSHA1Padding` / `OAEPSHA256Padding` / `OAEPSHA384Padding` / `OAEPSHA512Padding` / `None`）；
 - **RSA 摘要**：`SHA-1/256/384/512` 映射到 `RSASignAlgorithm`；
-- **AES 模式与填充**：直接使用 .NET 的 `CipherMode` 与 `PaddingMode`，因此与 .NET 生态内的实现天然一致；ISO10126 因 .NET Core 起在 AES 上抛 `PlatformNotSupportedException` 而刻意不提供；
-- **AES 的 CFB8**：选 CFB8 时填充强制为 `PaddingMode.None`（界面同步置灰）。CFB 按标准无需填充，而 .NET 在 CFB 下保留填充会按"反馈长度 1 字节"补 1 个 `01`，解密对端数据时又按块校验，导致 `Padding is invalid` —— 强制 None 才能与 CFB 的通行语义一致；
+- **AES 模式与填充**：CBC / ECB / CFB8 直接使用 .NET 的 `CipherMode` 与 `PaddingMode`（走 Windows CNG，AES-NI 硬件加速），因此与 .NET 生态内的实现天然一致；ISO10126 因 .NET Core 起在 AES 上抛 `PlatformNotSupportedException` 而刻意不提供；
+- **AES 的 CFB128 / CTR / OFB**：BCL 的 `CipherMode` 里没有可直接使用的实现——Windows 上 `OFB`、`CTS` 直接抛 `Specified cipher mode is not valid for this algorithm`；CFB 即使把 `FeedbackSize` 设成 128，也要求输入长度是 16 字节的整数倍，尾部不满一块就抛 `The input data is not a complete block`，做不到 OpenSSL / Java 那种任意长度的流式处理——这三项由 Smart.Security 6.2 起经 BouncyCastle 提供（`AesCipherMode`），密文与 OpenSSL 逐字节一致，插件侧只负责把下拉映射到枚举；
+- **流式模式的填充强制为 None**：CFB8 / CFB128 / CTR / OFB 按标准都不填充。若给 CFB8 保留填充，.NET 会真的补字节（37 字节明文加密后变 38 字节），与任何不填充的实现都对不上；解密对端数据时又按块校验，导致 `Padding is invalid`；BouncyCastle 则会接受 `AES/CTR/PKCS7Padding` 这类组合并真的补填充，密文比明文多出整块字节。库侧与界面侧都强制取 None，不允许带填充；
 - **SM2 密文排列**：`C1C2C3` / `C1C3C2` 映射到 BouncyCastle 的 `SM2Engine.Mode`；
-- **SM4 模式与填充**：映射到 Smart.Security 的 `SM4CipherMode` 与 `SM4PaddingMode`（`NoPadding` / `PKCS5Padding` / `PKCS7Padding` / `ZeroPadding`）。
+- **SM4 模式与填充**：映射到 Smart.Security 的 `SM4CipherMode`（`ECB` / `CBC` / `CTR` / `CFB` / `OFB`）与 `SM4PaddingMode`（`NoPadding` / `PKCS5Padding` / `PKCS7Padding` / `ZeroPadding`）；流式模式同样只接受 `NoPadding`，其中 `CFB` 在 BouncyCastle 里是 128 位反馈，与 OpenSSL `-sm4-cfb` 逐字节一致；
+- **GCM 参数**：Nonce 固定 12 字节、Tag 12~16 字节（默认 16），由 `SmartAESGcmCipher` / `SmartSM4GcmCipher` 自行校验；本页额外在调用前校验密钥长度与 nonce 长度，以便给出可执行的提示（库侧报的是参数名，现场不易读懂）；
+- **GCM 的 Payload 排列**：`Cipher | Tag` 交给库的 byte[] 重载时先按顺序拼成一段再传入，`Tag | Cipher` 则先切开 —— 两种排列都能与对端对齐；
+- **GCM 的 AAD**：按 Data 下拉解析（Text 用所选编码、Hex 用十六进制），留空即不传 AAD。GCM 里 AAD 长度为 0，传 `null` 与传空数组算出的标签完全相同（实测同 key/nonce 下标签逐字节一致），本页只是把空输入统一归一为 `null`，对端传空数组也能解开；注意纯空白输入同样按“不使用 AAD”处理，而含空格的非空 AAD 会原样计入字节。
 
 ### 密钥文本的导入判定
 
 ```
 公钥文本 ──含 "-----BEGIN" ?── 是 ─→ ImportPublicKeyPem
                               └── 否 ─→ 去空白 → ImportPublicKey（Base64/DER）
+                                        内部先按 X.509 SubjectPublicKeyInfo 解析
+                                        └─ 抛异常 ─→ 按 PKCS#1 RSAPublicKey 解析
 
 私钥文本 ──含 "-----BEGIN" ?── 是 ─→ ImportPrivateKeyPem（内部按 PEM 标记区分 #1/#8）
                               └── 否 ─→ 去空白 ─→ ImportPrivateKeyPkcs8
                                                   └─ 抛异常 ─→ ImportPrivateKey（PKCS#1）
 ```
 
-"先 PKCS#8 再回落 PKCS#1"之所以安全，是因为 PKCS#1 的 DER 喂给 PKCS#8 解析会直接抛 `ArgumentException`——两条分支互斥，不存在"都能解析出结果、取错分支"的情形。
+"先 PKCS#8 再回落 PKCS#1"之所以安全，是因为 PKCS#1 的 DER 喂给 PKCS#8 解析会直接抛 `ArgumentException`——两条分支互斥，不存在"都能解析出结果、取错分支"的情形。公钥同理：SPKI 里带算法标识（`SEQUENCE{ AlgorithmIdentifier, BIT STRING }`），PKCS#1 是裸的 `SEQUENCE{ modulus, exponent }`，结构互斥；`openssl rsa -RSAPublicKey_out` 导出的正是后者，两种都能导入。
 
 ### 输出编码
 
 - **Hex**：`Convert.ToHexString(...).ToLowerInvariant()`，与 Data Hasher 的输出口径一致（小写、无空格）；
 - **Base64**：`Convert.ToBase64String(...)`；
-- **Hex 输入解析**：先归一化（剔除空白、中文/英文逗号分号、连字符、冒号与 `0x` 前缀），再校验长度奇偶与字符合法性，最后 `Convert.FromHexString`。校验失败按"空 / 奇数长度 / 非法字符（带位置）"三档分别提示，避免把静默失败漏到界面上。
+- **Hex 输入解析**：先归一化（剔除空白、中文/英文逗号分号、连字符、冒号，并剥离**位于串首或分隔符之后**的 `0x` 前缀），再校验长度奇偶与字符合法性，最后 `Convert.FromHexString`。校验失败按"空 / 奇数长度 / 非法字符（带位置）"三档分别提示，避免把静默失败漏到界面上。`0x` 只在这个位置被剥离：`AA-BB`、`0x0A0B` 正常，而 `00x1`、`b0x1` 这类畸形输入会因残留的 `x` 报"非法 Hex 字符"，不会被悄悄改成另一个字节。
 
 ### 编码集来源
 
@@ -435,11 +475,11 @@ RSA 密钥生成（尤其 4096 位）耗时可达数秒，放在线程池执行�
 
 **Q3：RSA 加密提示明文过长？**
 
-RSA 能加密的长度受填充占用限制：2048 位密钥 + OAEP/SHA-256 约 190 字节，PKCS#1 约 245 字节，裸 RSA 上限为密钥字节数（256 字节）。超过上限时请改用"RSA 加密对称密钥 + AES/SM4 加密业务数据"的混合方案，这也是业界的标准做法。
+RSA 能加密的长度受填充占用限制：2048 位密钥 + OAEP/SHA-256 约 190 字节，PKCS#1 约 245 字节，裸 RSA 上限为密钥字节数减 1（256 字节密钥 → 255 字节；裸 RSA 按 `GetInputBlockSize()` 计算，比密钥长度少 1）。超过上限时请改用"RSA 加密对称密钥 + AES/SM4 加密业务数据"的混合方案，这也是业界的标准做法。
 
-**Q4：AES 报 "IV is required in CBC mode"？**
+**Q4：AES 报 "CTR mode requires an explicit initialization vector"？**
 
-CBC / CFB8 必须有 16 字节 IV，且是 Base64 表示的 16 字节。可以点 Generate Key 一次生成配套的 Key 与 IV；ECB 模式不需要 IV，切到 ECB 后该提示不会再出现。
+除 ECB 外的模式都必须给 16 字节 IV（Base64 表示）：CBC / CFB8 / CFB128 / CTR / OFB 都要。提示原文是 `{模式名} mode requires an explicit initialization vector; falling back to an all-zero IV is not allowed`（SM4 页对应 `SM4 {模式名} mode requires an initialization vector`），花括号处就是当前选中的那一项——工具不允许悄悄回落到全零 IV。可以点 Generate Key 一次生成配套的 Key 与 IV；ECB 不需要 IV，切到 ECB 后该提示不会再出现。
 
 **Q5：SM2 密文为什么比明文长很多？**
 
@@ -449,9 +489,9 @@ SM2 密文由 C1（曲线点，`sm2p256v1` 65 字节 / 192 位曲线 49 字节�
 
 逐项核对三个要素：**曲线**（sm2p256v1 / wapi192v1 / wapip192v1）、**用户 ID**（留空即标准缺省值 `1234567812345678`，对端若自定义了 ID 必须填一致）、**签名格式**（Hex / Base64）。这三点任一不符都会失败，且报错都是"无效"。
 
-**Q7：SM2 签名长度有时 71、有时 72 字节，是不是有问题？**
+**Q7：SM2 签名长度有时 70、有时 71、有时 72 字节，是不是有问题？**
 
-没问题。SM2 签名是 DER 编码的 `SEQUENCE{r, s}`，整数的高位为零时会省略前导零，因此长度在 70~72 之间浮动。不要用固定长度校验签名。
+没问题。SM2 签名是 DER 编码的 `SEQUENCE{r, s}`，整数的高位为零时会省略前导零，因此 `sm2p256v1` 在 70~72 字节之间浮动（192 位曲线 54~56 字节）。不要用固定长度校验签名；与只做 `r‖s` 定长拼接的设备对接时，直接把那 64（或 48）字节填进验签框即可，工具会自动识别。
 
 **Q8：SM4 选 NoPadding 报长度错误？**
 
@@ -477,9 +517,17 @@ NoPadding 要求明文长度是 16 字节的整数倍。要么补足对齐，要
 
 不能直接当单个密钥文件用——文件里同时有两段密钥，还有 `#` 开头的注释头与节标记。要交给别的工具，用对应框右侧的 **Save…** 单独导出，得到的就是干净的 PEM 或纯 Base64。Save Pair 的用途是**本工具自己留档与移交**，读回来靠 `# --- xxx key ---` 标记定位。
 
-**Q14：AES 页切到 CFB8 后填充下拉变灰了？**
+**Q14：GCM 解密一直报 Authentication failed，怎么查？**
 
-设计如此。CFB 是流式用法，标准里不需要填充，OpenSSL、Java、BouncyCastle 的 CFB 也从不填充；.NET 在 CFB 模式下若保留填充会多补 1 字节，并让解密对端密文时报 `Padding is invalid and cannot be removed.`。所以选 CFB8 时填充固定为 None，切回 CBC / ECB 会自动恢复你原先选的填充。
+按顺序核对五项：① **Nonce** 是否 12 字节且与加密端完全一致；② **Tag Size** 是否与加密端相同（12~16，默认 16）；③ **Payload** 排列是否选对（`Cipher | Tag` 还是 `Tag | Cipher`，选错必然是认证失败）；④ **AAD** 是否与加密端一字不差（包括空格与换行）；⑤ 密钥位长是否一致。GCM 只会告诉“对不上”，不会告诉是哪一项——这是刻意的，能区分具体原因的实现在密码学上叫 oracle，是要被避免的。
+
+**Q15：AES 页切到 CFB8 / CFB128 / CTR / OFB 后填充下拉变灰了？**
+
+设计如此。这四种都是流式用法，标准里不需要填充，OpenSSL、Java、BouncyCastle 的对应实现也从不填充；.NET 在 CFB 模式下若保留填充会多补 1 字节，并让解密对端密文时报 `Padding is invalid and cannot be removed.`。所以选这几项时填充固定为 None（SM4 页固定为 NoPadding），切回 CBC / ECB 会自动恢复你原先选的填充。
+
+**Q16：CTR / OFB 解密出来是乱码，却显示 Decrypt OK？**
+
+流式模式没有填充，也就没有"填充校验"这一层：密钥错、IV 错、密文被截断都不会报错，只会得到长度正确的无意义数据（块模式至少会抛 `Padding is invalid`）。这不是工具的缺陷，而是这几种模式的固有性质——它们只保证机密性，不保证完整性，结果区因此会补一行橙色 `Note:` 提醒。排查时用同一组 Key / IV 加密一段已知明文，比对密文的前 16 字节；需要"错了就报错"的能力，请改用 GCM 页（AES-GCM / SM4-GCM）。
 
 ---
 

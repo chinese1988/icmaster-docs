@@ -52,7 +52,7 @@ This project includes documentation for the following 14 plugins:
 
 | Plugin Name | Description | Core Features |
 |---------|------|---------|
-| [Cipher Toolkit](./plugins/crypto-toolkit/readme.md) | Cipher Toolkit | RSA / AES encryption and signatures, SM2 / SM4 (Chinese national standards), key format conversion |
+| [Cipher Toolkit](./plugins/crypto-toolkit/readme.md) | Cipher Toolkit | RSA / AES encryption and signatures, SM2 / SM4 (Chinese national standards), AES / SM4 GCM authenticated encryption, key format conversion |
 
 ## Application Scenarios
 

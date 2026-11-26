@@ -52,7 +52,7 @@
 
 | 插件名称 | 说明 | 核心功能 |
 |---------|------|---------|
-| [Cipher Toolkit](./plugins/crypto-toolkit/readme.md) | 加密算法工具箱 | RSA / AES 加解密与签名验签、国密 SM2 / SM4、密钥格式转换 |
+| [Cipher Toolkit](./plugins/crypto-toolkit/readme.md) | 加密算法工具箱 | RSA / AES 加解密与签名验签、国密 SM2 / SM4、AES / SM4 GCM 认证加密、密钥格式转换 |
 
 ## 应用场景
 
