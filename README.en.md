@@ -45,8 +45,8 @@ This project includes documentation for the following 14 plugins:
 
 | Plugin Name | Description | Core Features |
 |---------|------|---------|
-| [Data Hasher](./plugins/data-hasher/readme.md) | Data Hashing | Data hash, file hash, support for multiple algorithms |
-| [Super Toolbox](./plugins/super-toolbox/readme.md) | Super Toolbox | String and Hex conversion, URL encoding/decoding, Base64 encoding/decoding, JWT decoding |
+| [Data Hasher](./plugins/data-hasher/readme.md) | Data Hashing | Data hash, file hash and HMAC hash with multiple algorithms, encoding and uppercase options |
+| [Super Toolbox](./plugins/super-toolbox/readme.md) | Super Toolbox | String and Hex conversion, URL encoding/decoding, Base64 encoding/decoding, JWT decoding, JSON / XML formatting and minification |
 
 ### Encryption & Security
 
