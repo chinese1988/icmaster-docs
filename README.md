@@ -46,7 +46,7 @@
 | 插件名称 | 说明 | 核心功能 |
 |---------|------|---------|
 | [Data Hasher](./plugins/data-hasher/readme.md) | 数据哈希 | 数据哈希、文件哈希、HMAC 哈希，多种算法与大写/编码可选 |
-| [Super Toolbox](./plugins/super-toolbox/readme.md) | 超级工具箱 | 字符串与 Hex 互转、URL 编解码、Base64 编解码、JWT 解码、JSON / XML 格式化与压缩 |
+| [Super Toolbox](./plugins/super-toolbox/readme.md) | 超级工具箱 | 字符串与 Hex 互转、URL / Base64 编解码、JWT 解码、JSON / XML 格式化与压缩、数值 ↔ Hex 换算、时间戳转换 |
 
 ### 加密与安全类
 
