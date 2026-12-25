@@ -71,7 +71,11 @@
 
 ### 第一步：下载安装
 
-请前往良友工控助手官方网站（https://www.aomomo.top/）下载最新版本客户端。
+请通过以下任一渠道获取最新版本客户端：
+
+- **Microsoft Store**：搜索「良友工控助手」安装；
+- **绿色版（Windows x64）**：在 [Releases](https://github.com/chinese1988/icmaster-docs/releases/latest) 下载 `ICMaster_<版本>_x64_green.zip`，解压后直接运行 `ICMaster.exe`，免安装、无需 .NET 运行时；
+- **官方网站**：https://www.aomomo.top/
 
 ### 第二步：打开插件
 

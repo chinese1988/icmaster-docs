@@ -71,7 +71,11 @@ Liangyou Industrial Control Assistant is primarily suitable for the following sc
 
 ### Step 1: Download and Install
 
-Please visit the [Liangyou Industrial Control Assistant official website](https://www.aomomo.top/) to download the latest version of the client.
+Get the latest client from any of the following:
+
+- **Microsoft Store**: search for "Liangyou Industrial Control Assistant" and install;
+- **Portable build (Windows x64)**: download `ICMaster_<version>_x64_green.zip` from [Releases](https://github.com/chinese1988/icmaster-docs/releases/latest), extract and run `ICMaster.exe` — no installation and no .NET runtime required;
+- **Official website**: https://www.aomomo.top/
 
 ### Step 2: Open Plugin
 
