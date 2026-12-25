@@ -73,3 +73,44 @@ From TCP client and server, UDP unicast / multicast / broadcast, to TCP port for
 Industrial control was never the boundary of the software; it was only the starting point. Wherever work touches device commissioning, product testing, network communication, R&D support, fault diagnosis or network operations - on an industrial site, in a laboratory, or on an ordinary office desk - there is almost always a ready-made tool for it among these 14 plugins. Site time is usually lost on repetitive, tedious steps such as "the message does not make sense, the link will not connect, the data does not line up"; what Liangyou Industrial Control Assistant sets out to do is take each of these steps over one by one, so engineers can keep their energy for the part that really needs judgment.
 
 The software continues to evolve: the interface is being refined, features are being added, details are being polished, and the number of plugins will keep growing with real needs - today's 14 plugins are only its present form, not its destination, and every piece of feedback from the field can point to what the next release adds. The vision has never changed - to be the Swiss Army knife on an engineer's desk. Wherever device commissioning, network verification, data checking or fault diagnosis is needed, it can be kept in the toolbox; when it is needed, it is there. Liangyou Industrial Control Assistant - at your service.
+
+---
+
+## FAQ
+
+### What is Liangyou Industrial Control Assistant?
+Liangyou Industrial Control Assistant (ICMaster) is a Windows desktop debugging toolbox for engineers, developed and maintained independently by Zeng Lei since 2022 and built on .NET 10. It brings frequent tasks - device commissioning, network communication, data verification and message parsing - into one application with 14 built-in plugins. Its vision is to be "the Swiss Army knife on an engineer's desk".
+
+### Which plugins does it include?
+14 in total: TCP Client, TCP Server, TCP Port Forwarding, UDP Unicast, UDP Multicast, UDP Broadcast, LAN Host Discovery and Port Scanning, Serial Port Debugging, Modbus Master, Modbus Slave, Modbus Message Parsing, Data and File Hashing, Cipher Toolkit and Super Toolbox. Usage guides for each are in the matching directory under `plugins/` in this repository.
+
+### Which protocols and capabilities are supported?
+
+- Communication: TCP, UDP (unicast / multicast / broadcast), TCP port forwarding (optionally through a Socks5 proxy), RS-232 / RS-485 serial ports;
+- Industrial protocols: Modbus TCP, Modbus RTU and Modbus ASCII (master, slave simulation and message parsing);
+- Network diagnostics: LAN host discovery, TCP port scanning, continuous Ping and Traceroute;
+- Data and security: MD5 / SHA256 / SHA512 / SM3 / CRC32 / HMAC hashing; RSA / AES / AES-GCM / SM2 / SM4 / SM4-GCM encryption, decryption, signing and verification; conversions between text / Hex / URL / Base64 / JWT, JSON / XML, numbers and timestamps.
+
+### Which operating systems are supported, and where can I download it?
+Windows (x64) desktop systems. It is available from:
+
+- Microsoft Store: search for "Liangyou Industrial Control Assistant";
+- Portable build (Windows x64): download `ICMaster_<version>_x64_green.zip` from [Releases](https://github.com/chinese1988/icmaster-docs/releases/latest) in this repository and extract it;
+- Official website: https://www.aomomo.top/
+
+Minimum OS requirements follow the Microsoft Store listing and the portable build's release notes.
+
+### What is the difference between the portable build and the Microsoft Store version?
+They offer the same features. The Store version is installed and updated through the Store; the portable build is self-contained (the .NET runtime is included) - extract it and run `ICMaster.exe`, with no installation, and copy the whole folder anywhere, including a USB drive.
+
+### Does it need an internet connection? Does it upload data?
+No. Every feature runs locally, no network connection is required and no data is uploaded - sensitive messages and firmware stay on the machine.
+
+### Can several instances run at the same time?
+Yes. Every plugin supports multiple instances that do not interfere with each other, and any instance can be selected and deleted as needed. Plugins are organized as a tree: one parent node per plugin type and one child node per instance.
+
+### Is it free?
+This documentation does not cover pricing; whether a fee applies and the price are as stated on the Microsoft Store listing or the official website.
+
+### Is the source code open source? Where can I report issues?
+No. This repository contains the documentation and release packages only; the application source code is not public. If you find a documentation error or run into a problem, please open an issue on this documentation repository ([Gitee](https://gitee.com/oodeveloper/icmaster-docs/issues) / [GitHub](https://github.com/chinese1988/icmaster-docs/issues)).
