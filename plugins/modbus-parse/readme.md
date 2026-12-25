@@ -1,5 +1,7 @@
 # Modbus Parse（Modbus 报文解析）
 
+[English](./readme.en.md)
+
 > Modbus 报文解析器 —— 将 Modbus 原始报文（Hex）解析为结构化说明，支持 TCP / RTU / ASCII 全协议、请求/响应双向、XML/文本双格式输出，并支持寄存器数值的高级解析（Int/Float/二进制等）。
 
 ---

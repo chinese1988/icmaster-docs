@@ -1,5 +1,7 @@
 # TCP Forwarder（TCP 端口转发）
 
+[English](./readme.en.md)
+
 > TCP 端口转发 / 端口映射工具 —— 将本地端口的 TCP 流量透明转发到目标服务器，支持多映射管理、Socks5 代理、连接监控与流量统计、配置导入导出。
 
 ---

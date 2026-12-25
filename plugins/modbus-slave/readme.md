@@ -1,5 +1,7 @@
 # Modbus Slave（Modbus 从站）
 
+[English](./readme.en.md)
+
 > Modbus 从站模拟器 —— 用电脑模拟一台或多台 Modbus 从站设备，支持 Modbus TCP / RTU / ASCII 三种协议、串口 / TCP Server / UDP 三种通道、多从站多数据区并行模拟、数据自动变化规则。
 > 是主站调试、协议学习、系统联调时"没有真设备也能干活"的必备工具。
 

@@ -1,5 +1,7 @@
 # Cipher Toolkit（加密算法工具箱）
 
+[English](./readme.en.md)
+
 > 加密与签名工具 —— 一个窗口完成 RSA / AES / AES-GCM 与国密 SM2 / SM4 / SM4-GCM 的加解密、签名验签与密钥格式转换。
 > 面向协议对接、密钥调试、固件签名校验与国密改造验证场景。
 

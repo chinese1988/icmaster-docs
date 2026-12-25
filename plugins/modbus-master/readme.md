@@ -1,5 +1,7 @@
 # Modbus Master（Modbus 主站）
 
+[English](./readme.en.md)
+
 > Modbus 主站调试工具 —— 轮询读写 Modbus 从站数据，支持 Modbus TCP / RTU / ASCII 三种协议、串口 / TCP / UDP 三种通道、多任务多标签页并行、配置导入导出。
 > 面向 PLC、电表、传感器、变频器等所有 Modbus 从站设备的调试与测试。
 

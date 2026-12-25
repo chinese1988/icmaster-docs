@@ -1,5 +1,7 @@
 # 良友工控助手 - 插件文档中心
 
+[English](./README.en.md)
+
 ## 项目简介
 
 良友工控助手（ICMaster）是一款专为工业自动化领域设计的综合性调试与开发工具集。本项目为良友工控助手的官方插件文档中心，汇集了 14 款核心插件的完整使用指南、技术原理详解及应用场景说明。
@@ -69,7 +71,7 @@
 
 ### 第一步：下载安装
 
-请前往良友工控助手官方网站下载最新版本客户端。
+请前往良友工控助手官方网站（https://www.aomomo.top/）下载最新版本客户端。
 
 ### 第二步：打开插件
 
@@ -112,14 +114,9 @@
 
 本项目文档会随良友工控助手客户端更新而持续维护。如有发现文档内容与实际功能不符，欢迎提交 Issue 或 Pull Request。
 
-## 许可证
-
-本项目文档采用 [MIT](./LICENSE) 许可证开源。
-
 ## 联系我们
 
-- 官方网站：https://icmaster.example.com
-- 技术支持：support@icmaster.example.com
+- 官方网站：https://www.aomomo.top/
 - 问题反馈：https://gitee.com/oodeveloper/icmaster-docs/issues
 
 ---
