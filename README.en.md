@@ -8,6 +8,8 @@ Liangyou Industrial Control Assistant (ICMaster) is a comprehensive debugging an
 
 Liangyou Industrial Control Assistant is committed to providing one-stop communication debugging solutions for industrial control engineers, automation integrators, and embedded developers, covering common industrial scenarios such as Modbus protocols, serial communication, network debugging, and data processing.
 
+For an overview of the product's positioning, core capabilities and typical scenarios, see [ICMaster Introduction](./plugins/ICMaster-Introduction.en.md).
+
 ## Plugin List
 
 This project includes documentation for the following 14 plugins:
