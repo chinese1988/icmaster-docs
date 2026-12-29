@@ -171,7 +171,7 @@ Checksum bytes at the end of a device frame, CRC on sensors and memory, IP/TCP/U
 |---|---|---|---|---|
 | `SUM8` | 8 | byte-wise sum mod 256 | `DD` | DL/T 645-2007 and similar frame checksums |
 | `XOR8 (BCC)` | 8 | byte-wise XOR | `31` | Block check character on serial devices |
-| `LRC` | 8 | `(256 − (Σ bytes mod 256)) mod 256` | `23` | Modbus ASCII frame trailer |
+| `LRC` | 8 | `(256 − (Σ bytes mod 256)) mod 256` | `23` | Modbus ASCII frame trailer (enter the ASCII frame in `Hex` mode; computed over the decoded bytes) |
 | `Internet Checksum` | 16 | RFC 1071 one's-complement sum of 16-bit words, odd length pads `0x00` | `F62A` (9 bytes) | IPv4 / TCP / UDP / ICMP header checksum |
 | `CRC-8` | 8 | `0x07 / 0x00 / no / 0x00` | `F4` | Generic 8-bit CRC, sensors / EEPROM |
 | `CRC-8/MAXIM` | 8 | `0x31 / 0x00 / yes / 0x00` | `A1` | 1-Wire devices (DS18B20 etc.) |
@@ -185,10 +185,10 @@ Checksum bytes at the end of a device frame, CRC on sensors and memory, IP/TCP/U
 | Option | Description |
 |---|---|
 | Algorithm | The 10 algorithms above, default `SUM8`; ordered checksum → CRC-8 → CRC-16 → CRC-32 |
-| Input | `Text` (converts the input text to bytes with the selected encoding) / `Hex` (parses a hex byte string, ignoring spaces, `0x` prefixes and separators such as `,` `;` `-` `:`), default `Text` |
-| Encoding | `UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI`, available in `Text` mode only; greyed out in `Hex` mode |
+| Input | `Text` (converts the input text to bytes with the selected encoding) / `Hex` (parses a hex byte string, ignoring spaces, `0x` prefixes and separators such as `,` `;` `-` `:`), default `Hex` |
+| Encoding | `UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI`, available in `Text` mode only; greyed out in the default `Hex` mode |
 
-- **Input rules**: `Text` mode **does not trim and does not strip line breaks** — spaces, tabs and newlines are part of the data being checked; `Hex` mode reuses the shared `HexText` normalization, any letter case is accepted, separators and `0x` prefixes are ignored; empty input gives `Warning: input is empty, nothing to compute`; invalid hex (odd digit count, non-hex characters) reports a red error with the reason; single input is capped at **10 MB**, beyond which a warning is shown and the calculation is refused (never silently truncated).
+- **Input rules**: `Text` mode **does not trim and does not strip line breaks** — spaces, tabs and newlines are part of the data being checked (whitespace-only input is valid; only a completely empty box counts as empty); `Hex` mode reuses the shared `HexText` normalization, any letter case is accepted, separators and `0x` prefixes are ignored, and whitespace-only input counts as empty; empty input gives `Warning: input is empty, nothing to compute`; invalid hex (odd digit count, non-hex characters) reports a red error with the reason; single input is capped at **10 MB**, beyond which a warning is shown and the calculation is refused (never silently truncated).
 - **Result rules**: every `Calculate` click appends one block; history is never overwritten:
   ```
   CRC-16/MODBUS (16-bit), input 9 bytes
@@ -269,7 +269,7 @@ Find **Super Toolbox** in the plugin tree of the main window and create an insta
 - Text/encoding conversions: pick from **Select** on the **Text Tools** tab (e.g., `Hex → Text`);
 - Number conversions: on **Number Tools**, pick `Hex → Number` or `Number → Hex` in **Select**, then choose **Type** and **Endian**;
 - Timestamp conversion: on **Time Tools**, pick `Timestamp -> DateTime` or `DateTime -> Timestamp`; for `Timestamp -> DateTime` optionally set **Unit** (Auto / Seconds / Milliseconds) and **Zone** (Local / UTC / fixed offset);
-- Checksum / CRC: on **CRC Tools**, pick the algorithm in **Algorithm** (e.g., `CRC-16/MODBUS`), then choose `Text` or `Hex` in **Input**.
+- Checksum / CRC: on **CRC Tools**, pick the algorithm in **Algorithm** (e.g., `CRC-16/MODBUS`), then choose the input type in **Input** (default `Hex` for message bytes; switch to `Text` to check text).
 
 ### Step 3: Enter Input
 
@@ -277,14 +277,14 @@ Find **Super Toolbox** in the plugin tree of the main window and create an insta
 - Text conversions: type text;
 - JWT decode: paste a complete JWT;
 - Timestamp conversion: paste a timestamp (`1735689600`, `1735689600123`) or a date-time (`2025-01-01 08:00:00`, `2025-01-01T00:00:00Z`);
-- Checksum / CRC: paste message bytes in `Hex` mode (e.g., `01 03 00 00 00 0A`), or type text in `Text` mode (spaces and line breaks take part in the calculation as-is).
+- Checksum / CRC: in the default `Hex` mode paste message bytes (e.g., `01 03 00 00 00 0A`); in `Text` mode type text directly (spaces and line breaks take part in the calculation as-is).
 
 ### Step 4: Choose Encoding (If Needed)
 
 To interpret text in a specific encoding, pick it in **Encoding** (UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI; ANSI shows the real code page, e.g., `ANSI (CP936)`).
 
 > Encoding is only selectable when the current conversion uses it: `Hex → Text`, `Text → Hex`, `Text → Base64`, `Base64 → Text`. All others (hex conversions, Base64 ↔ Hex, case, spaces, length, URL, JWT, JSON/XML format/minify) grey it out — they do not read it, so the choice does not affect results.
-> **CRC Tools** decides by `Input`: encoding is available in `Text` mode and greyed out in `Hex` mode.
+> **CRC Tools** decides by `Input`: with the default `Hex` the encoding is greyed out; switch to `Text` to enable it and convert the text to bytes with that encoding.
 
 ### Step 5: Run
 
@@ -360,8 +360,8 @@ The result area also has a right-click menu: **Clear** there clears only the res
 | Number → Hex | Values separated by comma / semicolon / space | Integers accept `0x` prefix; output is space-separated hex; `NaN`/`Infinity` encode per IEEE 754 with a notice |
 | Timestamp → DateTime | Optional sign + ASCII digits (no fractions or unit suffixes) | Auto detects by significant digits (1–11 digits seconds, 12–15 digits milliseconds); 16+ digits or outside years 0001–9999 reports `Timestamp out of range`; output gives zone time, UTC, ISO 8601, and seconds/milliseconds |
 | DateTime → Timestamp | `yyyy-MM-dd[ HH:mm[:ss[.fffffff]]]`, `T`-separated, `/`-separated, date-only, optional `Z` / `±HH:mm` offset | No offset → interpreted in Zone; with offset → input wins, flagged; non-existent dates, out-of-range time, illegal offsets give specific reasons; output gives seconds, milliseconds, zone time, UTC, and ISO 8601 |
-| CRC Tools (Text mode) | Any text (no trim, no newline removal) | Converted to bytes with the selected encoding, then computed; spaces / line breaks / tabs all take part; result lines give byte count, Hex (BE / LE) and decimal value; over 10 MB warns and refuses |
-| CRC Tools (Hex mode) | Hex (even length) | Reuses `HexText` normalization (whitespace, separators, `0x` prefix ignored); odd length or non-hex characters → red error; over 10 MB warns and refuses |
+| CRC Tools (Text mode) | Any text (no trim, no newline removal, whitespace-only also takes part) | Converted to bytes with the selected encoding, then computed; spaces / line breaks / tabs all take part; result lines give byte count, Hex (BE / LE) and decimal value; over 10 MB warns and refuses |
+| CRC Tools (Hex mode, default) | Hex (even length) | Reuses `HexText` normalization (whitespace, separators, `0x` prefix ignored), whitespace-only counts as empty; odd length or non-hex characters → red error; over 10 MB warns and refuses |
 
 > Unified input convention: whitespace (including full-width spaces), newlines, tabs, `0x`/`0X` prefixes, and `,` `，` `;` `；` `-` `:` `：` separators are all treated as separators — paste straight from logs, packet captures, or manuals.
 > The exception is `Get Length`: it also serves arbitrary text, so the convention applies only when the input is confirmed valid hex; otherwise it counts characters (see table and FAQ Q5).

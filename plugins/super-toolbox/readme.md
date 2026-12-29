@@ -171,7 +171,7 @@ Milliseconds: 1735689600123
 |---|---|---|---|---|
 | `SUM8` | 8 | 逐字节累加 mod 256 | `DD` | DL/T 645-2007 等帧校验和 |
 | `XOR8 (BCC)` | 8 | 逐字节异或 | `31` | 串口设备块校验字符 |
-| `LRC` | 8 | `(256 − (Σ bytes mod 256)) mod 256` | `23` | Modbus ASCII 帧尾 |
+| `LRC` | 8 | `(256 − (Σ bytes mod 256)) mod 256` | `23` | Modbus ASCII 帧尾（ASCII 帧须以 `Hex` 模式输入，对解码后的字节计算） |
 | `Internet Checksum` | 16 | RFC 1071 16 位反码和，奇数长度末补 `0x00` | `F62A`（9 字节） | IPv4 / TCP / UDP / ICMP 头校验 |
 | `CRC-8` | 8 | `0x07 / 0x00 / 否 / 0x00` | `F4` | 通用 8 位 CRC、传感器 / EEPROM |
 | `CRC-8/MAXIM` | 8 | `0x31 / 0x00 / 是 / 0x00` | `A1` | 1-Wire 器件（DS18B20 等） |
@@ -185,10 +185,10 @@ Milliseconds: 1735689600123
 | 配置项 | 说明 |
 |---|---|
 | Algorithm | 上述 10 种算法，默认 `SUM8`；按校验和 → CRC-8 → CRC-16 → CRC-32 分组排列 |
-| Input | `Text`（按所选编码把输入原文转字节）/ `Hex`（按 Hex 字节串解析，忽略空格、`0x` 前缀与 `,` `;` `-` `:` 等分隔符），默认 `Text` |
-| Encoding | `UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI`，仅 `Text` 模式可选；`Hex` 模式自动置灰 |
+| Input | `Text`（按所选编码把输入原文转字节）/ `Hex`（按 Hex 字节串解析，忽略空格、`0x` 前缀与 `,` `;` `-` `:` 等分隔符），默认 `Hex` |
+| Encoding | `UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI`，仅 `Text` 模式可选；默认 `Hex` 模式下自动置灰 |
 
-- **输入口径**：`Text` 模式**不 Trim、不去换行**——空格、制表符与换行都属于被校验的数据；`Hex` 模式复用统一的 `HexText` 归一化，大小写均可、分隔符与 `0x` 前缀自动忽略；空输入给 `Warning: input is empty, nothing to compute`；非法 Hex（位数为奇数、含非 Hex 字符）红色报错并说明原因；单次输入上限 **10 MB**，超出给出警告并拒绝计算（不静默截断）。
+- **输入口径**：`Text` 模式**不 Trim、不去换行**——空格、制表符与换行都属于被校验的数据（纯空白也是有效输入，只有完全为空才判空）；`Hex` 模式复用统一的 `HexText` 归一化，大小写均可、分隔符与 `0x` 前缀自动忽略，纯空白视为空输入；空输入给 `Warning: input is empty, nothing to compute`；非法 Hex（位数为奇数、含非 Hex 字符）红色报错并说明原因；单次输入上限 **10 MB**，超出给出警告并拒绝计算（不静默截断）。
 - **结果口径**：每次点 `Calculate` 追加一组输出，不覆盖历史：
   ```
   CRC-16/MODBUS (16-bit), input 9 bytes
@@ -269,7 +269,7 @@ Milliseconds: 1735689600123
 - 文本 / 编码类转换：在 **Text Tools** 页签的 **Select** 下拉框中选择（如 `Hex → Text`）；
 - 数值类转换：切到 **Number Tools** 页签，在 **Select** 中选择 `Hex → Number` 或 `Number → Hex`，再按需指定 **Type**（数值类型）与 **Endian**（字节序）；
 - 时间戳换算：切到 **Time Tools** 页签，在 **Select** 中选择 `Timestamp -> DateTime` 或 `DateTime -> Timestamp`；`Timestamp -> DateTime` 可按需指定 **Unit**（Auto / Seconds / Milliseconds）与 **Zone**（Local / UTC / 固定偏移）；
-- 校验和 / CRC：切到 **CRC Tools** 页签，在 **Algorithm** 中选择算法（如 `CRC-16/MODBUS`），在 **Input** 中按输入类型选 `Text` 或 `Hex`。
+- 校验和 / CRC：切到 **CRC Tools** 页签，在 **Algorithm** 中选择算法（如 `CRC-16/MODBUS`），在 **Input** 中选择输入类型（默认 `Hex`，按报文字节输入；要算文本时切到 `Text`）。
 
 ### 第三步：输入内容
 
@@ -279,14 +279,14 @@ Milliseconds: 1735689600123
 - 文本类转换：直接输入文本；
 - JWT 解码：粘贴完整 JWT；
 - 时间戳换算：粘贴时间戳（如 `1735689600`、`1735689600123`）或日期时间（如 `2025-01-01 08:00:00`、`2025-01-01T00:00:00Z`）；
-- 校验和 / CRC：`Hex` 模式粘贴报文字节（如 `01 03 00 00 00 0A`），`Text` 模式直接输入文本（空格与换行会原样参与计算）。
+- 校验和 / CRC：默认 `Hex` 模式，粘贴报文字节（如 `01 03 00 00 00 0A`）；切到 `Text` 模式则直接输入文本（空格与换行会原样参与计算）。
 
 ### 第四步：选择编码（按需）
 
 需要按特定编码解释文本时，在 **Encoding** 下拉框选择（UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI，ANSI 会显示实际代码页如 `ANSI (CP936)`）。
 
 > 编码下拉只在当前转换用得到它时才可选：`Hex → Text`、`Text → Hex`、`Text → Base64`、`Base64 → Text` 四项可选，其余转换（Hex 互转、Base64 ↔ Hex、大小写、空格、长度、URL、JWT、JSON / XML 格式化与压缩）会自动置灰——它们不读编码，选什么都不影响结果。
-> **CRC Tools** 页签按 `Input` 决定：`Text` 模式可用编码，`Hex` 模式自动置灰。
+> **CRC Tools** 页签按 `Input` 决定：默认 `Hex` 下编码自动置灰；切到 `Text` 模式后才可用编码，并按其把文本转成字节。
 
 ### 第五步：执行
 
@@ -362,8 +362,8 @@ hello
 | Number → Hex | 逗号 / 分号 / 空格分隔的多个数值 | 整型支持 `0x` 前缀；输出以空格分隔的 Hex；`NaN`/`Infinity` 会按 IEEE754 编码并给出提示 |
 | Timestamp → DateTime | 可选正负号 + 半角数字（不支持小数与单位后缀） | Auto 按有效位数识别（1~11 位秒、12~15 位毫秒）；16 位及以上、超出 0001~9999 年报 `Timestamp out of range`；结果给时区时间、UTC、ISO 8601 与秒/毫秒 |
 | DateTime → Timestamp | `yyyy-MM-dd[ HH:mm[:ss[.fffffff]]]`、`T` 分隔、`/` 分隔、仅日期，可选 `Z` / `±HH:mm` 偏移 | 不带偏移按 Zone 解释，带偏移以输入为准并提示；日期不存在、时间越界、偏移非法给具体原因；结果给秒、毫秒、时区时间、UTC 与 ISO 8601 |
-| CRC Tools（Text 模式） | 任意文本（不 Trim、不去换行） | 按所选编码转字节后计算，空格 / 换行 / 制表符都参与；结果行给字节数、Hex（BE / LE）与十进制值；超过 10 MB 警告并拒绝 |
-| CRC Tools（Hex 模式） | Hex（偶数位） | 复用 `HexText` 归一化（空白、分隔符、`0x` 前缀自动忽略）；奇数位或含非 Hex 字符红色报错；超过 10 MB 警告并拒绝 |
+| CRC Tools（Text 模式） | 任意文本（不 Trim、不去换行，纯空白也参与） | 按所选编码转字节后计算，空格 / 换行 / 制表符都参与；结果行给字节数、Hex（BE / LE）与十进制值；超过 10 MB 警告并拒绝 |
+| CRC Tools（Hex 模式，默认） | Hex（偶数位） | 复用 `HexText` 归一化（空白、分隔符、`0x` 前缀自动忽略），纯空白视为空输入；奇数位或含非 Hex 字符红色报错；超过 10 MB 警告并拒绝 |
 
 > 输入侧统一口径：空白（含全角空格）、换行、制表符、`0x`/`0X` 前缀、`,` `，` `;` `；` `-` `:` `：` 分隔符都会被当作分隔处理，可直接粘贴从日志、抓包工具、设备手册里复制的内容。
 > 例外是 `Get Length`：它同时服务任意文本，只有**确认是合法 Hex** 时才套用上述口径，否则按字符数计（见上表与 FAQ Q5）。
