@@ -2,7 +2,7 @@
 
 [English](./readme.en.md)
 
-> 日常编码转换工具箱 —— 汇聚字符串、十六进制、数值、时间戳、URL、Base64、JWT、JSON / XML 等常用编解码与格式转换工具，一次选择、即时转换。
+> 日常编码转换工具箱 —— 汇聚字符串、十六进制、数值、时间戳、校验和 / CRC、URL、Base64、JWT、JSON / XML 等常用编解码与格式转换工具，一次选择、即时转换。
 > 面向工控调试、协议开发、接口联调与日常开发中高频出现的"小转换"需求。
 
 ---
@@ -16,6 +16,7 @@
 - **Text Tools 页签**：18 种文本与编码类转换（含 JSON / XML 格式化与压缩），下拉选择、一键执行；
 - **Number Tools 页签**：整型、浮点型数值与 Hex 互转，支持 9 种数值类型与大端/小端字节序；
 - **Time Tools 页签**：Unix 时间戳（秒 / 毫秒）与日期时间字符串双向互转，支持本地 / UTC / 固定偏移时区；
+- **CRC Tools 页签**：10 种常用校验和与 CRC（SUM8 / XOR8 / LRC / Internet Checksum 与 CRC-8 / CRC-8/MAXIM / CRC-16/MODBUS / CRC-16/CCITT-FALSE / CRC-16/XMODEM / CRC-32），支持 Text / Hex 输入并同时给出大端、小端与十进制结果；
 - 支持多种**字符编码**（UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK / ANSI，ANSI 指向系统代码页）；
 - 结果区彩色显示（信息黑、结果蓝、警告橙、错误红）；
 - 即开即用，无需联网、无需安装额外工具。
@@ -24,10 +25,11 @@
 
 | 特性 | 说明 |
 |---|---|
-| 三页签 | Text Tools（文本/编码）+ Number Tools（数值）+ Time Tools（时间戳） |
+| 四页签 | Text Tools（文本/编码）+ Number Tools（数值）+ Time Tools（时间戳）+ CRC Tools（校验和与 CRC） |
 | 18 种转换 | 字符串↔Hex、大小写、空格、长度、URL、Base64、JWT、JSON / XML 格式化与压缩 |
 | 数值转换 | Hex ↔ 数值，9 种类型 + 大端/小端字节序 |
 | 时间戳转换 | 秒 / 毫秒 ↔ 日期时间，Auto 识别单位，本地 / UTC / 固定偏移时区，结果给秒、毫秒、UTC 与 ISO 8601 |
+| 校验和 / CRC | 10 种常用算法：SUM8 / XOR8 (BCC) / LRC / Internet Checksum、CRC-8 / CRC-8/MAXIM / CRC-16/MODBUS / CRC-16/CCITT-FALSE / CRC-16/XMODEM / CRC-32；给 Hex（BE / LE）与十进制结果 |
 | 多编码支持 | UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI（系统代码页，简中为 CP936） |
 | 一键执行 | 选择转换类型 → 输入 → 执行 |
 | 彩色结果 | 信息/结果/错误分色显示，清晰易读 |
@@ -161,6 +163,44 @@ Milliseconds: 1735689600123
 
 - **Clear**：清空输入与结果、不重置方向 / 单位 / 时区；结果区右键 `Clear` 只清结果，输入与选项不动。结果区文本可直接选中后 Ctrl+C 复制，页面不单独提供复制按钮。
 
+### 10. 校验和 / CRC 计算（CRC Tools 页签）
+
+设备报文尾部的校验字节、传感器/存储器的 CRC、IP/TCP/UDP 头校验，手算极容易错、在线工具又担心数据外泄。**CRC Tools** 页签内置工控与日常调试最常用的 10 种算法，一次算出并同时给出字节序结果：
+
+| 算法 | 位宽 | 规则 / 参数（poly / init / 反射 / xorout） | `123456789` 校验值 | 典型用途 |
+|---|---|---|---|---|
+| `SUM8` | 8 | 逐字节累加 mod 256 | `DD` | DL/T 645-2007 等帧校验和 |
+| `XOR8 (BCC)` | 8 | 逐字节异或 | `31` | 串口设备块校验字符 |
+| `LRC` | 8 | `(256 − (Σ bytes mod 256)) mod 256` | `23` | Modbus ASCII 帧尾 |
+| `Internet Checksum` | 16 | RFC 1071 16 位反码和，奇数长度末补 `0x00` | `F62A`（9 字节） | IPv4 / TCP / UDP / ICMP 头校验 |
+| `CRC-8` | 8 | `0x07 / 0x00 / 否 / 0x00` | `F4` | 通用 8 位 CRC、传感器 / EEPROM |
+| `CRC-8/MAXIM` | 8 | `0x31 / 0x00 / 是 / 0x00` | `A1` | 1-Wire 器件（DS18B20 等） |
+| `CRC-16/MODBUS` | 16 | `0x8005 / 0xFFFF / 是 / 0x0000` | `4B37` | Modbus RTU 帧尾（线上低字节在前） |
+| `CRC-16/CCITT-FALSE` | 16 | `0x1021 / 0xFFFF / 否 / 0x0000` | `29B1` | HMI、仪表常见变体 |
+| `CRC-16/XMODEM` | 16 | `0x1021 / 0x0000 / 否 / 0x0000` | `31C3` | 老式仪表、固件、串口协议 |
+| `CRC-32` | 32 | `0x04C11DB7 / 0xFFFFFFFF / 是 / 0xFFFFFFFF` | `CBF43926` | 以太网 / ZIP / PNG、文件校验（与 Data Hasher 的 CRC32 同算法） |
+
+> 只收常用项：`SUM16`、`Fletcher-16`、`Adler-32`、`CRC-16/ARC`、`CRC-16/KERMIT`、`CRC-16/X-25`、`CRC-16/DNP`、`CRC-8/SAE-J1850`、`CRC-32C`、`CRC-64` 等低频或特定行业算法未纳入。
+
+| 配置项 | 说明 |
+|---|---|
+| Algorithm | 上述 10 种算法，默认 `SUM8`；按校验和 → CRC-8 → CRC-16 → CRC-32 分组排列 |
+| Input | `Text`（按所选编码把输入原文转字节）/ `Hex`（按 Hex 字节串解析，忽略空格、`0x` 前缀与 `,` `;` `-` `:` 等分隔符），默认 `Text` |
+| Encoding | `UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI`，仅 `Text` 模式可选；`Hex` 模式自动置灰 |
+
+- **输入口径**：`Text` 模式**不 Trim、不去换行**——空格、制表符与换行都属于被校验的数据；`Hex` 模式复用统一的 `HexText` 归一化，大小写均可、分隔符与 `0x` 前缀自动忽略；空输入给 `Warning: input is empty, nothing to compute`；非法 Hex（位数为奇数、含非 Hex 字符）红色报错并说明原因；单次输入上限 **10 MB**，超出给出警告并拒绝计算（不静默截断）。
+- **结果口径**：每次点 `Calculate` 追加一组输出，不覆盖历史：
+  ```
+  CRC-16/MODBUS (16-bit), input 9 bytes
+  Hex: 4B 37   (BE: 4B37, LE: 37 4B)   Dec: 19255
+  Params: poly=0x8005 init=0xFFFF refin=true refout=true xorout=0x0000
+  ```
+  - 第一行：算法名、位宽与参与计算的字节数（`Text` 模式按所选编码换算后的字节数）；
+  - 第二行（蓝色）：`Hex` 为按大端顺序排列的字节；`BE` 为大端拼成的完整字，`LE` 为按线上小端字节序排列的字节（`4B37` ↔ `37 4B`，可直接照抄进报文）；`Dec` 为无符号十进制值；8 位算法只有 `Hex: DD   Dec: 221`，不重复给 BE/LE；
+  - 第三行：CRC 给 Rocksoft 参数（`poly / init / refin / refout / xorout`），校验和给规则说明；
+  - `Internet Checksum` 遇到奇数字节输入时额外给一条橙色提示：末尾补了一个 `0x00` 字节（RFC 1071），参与计算的字节数仍显示原始长度。
+- **Clear 语义**：输入区下方的红色 `Clear` 一次**清空输入与结果**（与其余三个页签一致）；结果区右键 `Clear` 只清空结果，保留输入与选项。切换算法或输入格式不会自动计算，仍需点击 `Calculate`。
+
 ---
 
 ## 三、应用场景
@@ -210,6 +250,12 @@ Milliseconds: 1735689600123
 - 要给接口或设备下发时间：`DateTime -> Timestamp` 把 `2025-01-01 08:00:00` 按所选时区转成秒 / 毫秒时间戳；
 - 对接方返回 `2025-01-01T00:00:00Z` 这类带偏移的时间：直接粘贴即可，工具以输入偏移为准并提示与所选时区的差异。
 
+### 场景八：报文校验和与 CRC（CRC Tools）
+
+- 设备返回一帧报文，要核对帧尾校验：把参与校验的字节粘到 CRC Tools 的 `Hex` 模式（空格、逗号、`0x` 前缀都能直接粘），选对应算法，对照输出的 `BE` / `LE` 与帧尾字节；
+- 构造下行帧：把载荷按 Hex 输入算出 `CRC-16/MODBUS`，结果行的 `LE`（如 `37 4B`）就是 Modbus RTU 线上发送的两个字节（低字节在前）；
+- 国产表计 / DL/T 645 帧的累加和用 `SUM8`、串口块校验用 `XOR8 (BCC)`、Modbus ASCII 用 `LRC`、IP/TCP/UDP 头校验用 `Internet Checksum`，同一页切换即可。
+
 ---
 
 ## 四、快速上手
@@ -222,7 +268,8 @@ Milliseconds: 1735689600123
 
 - 文本 / 编码类转换：在 **Text Tools** 页签的 **Select** 下拉框中选择（如 `Hex → Text`）；
 - 数值类转换：切到 **Number Tools** 页签，在 **Select** 中选择 `Hex → Number` 或 `Number → Hex`，再按需指定 **Type**（数值类型）与 **Endian**（字节序）；
-- 时间戳换算：切到 **Time Tools** 页签，在 **Select** 中选择 `Timestamp -> DateTime` 或 `DateTime -> Timestamp`；`Timestamp -> DateTime` 可按需指定 **Unit**（Auto / Seconds / Milliseconds）与 **Zone**（Local / UTC / 固定偏移）。
+- 时间戳换算：切到 **Time Tools** 页签，在 **Select** 中选择 `Timestamp -> DateTime` 或 `DateTime -> Timestamp`；`Timestamp -> DateTime` 可按需指定 **Unit**（Auto / Seconds / Milliseconds）与 **Zone**（Local / UTC / 固定偏移）；
+- 校验和 / CRC：切到 **CRC Tools** 页签，在 **Algorithm** 中选择算法（如 `CRC-16/MODBUS`），在 **Input** 中按输入类型选 `Text` 或 `Hex`。
 
 ### 第三步：输入内容
 
@@ -231,17 +278,19 @@ Milliseconds: 1735689600123
 - Hex 类转换：粘贴 Hex 字符串（空格会被自动忽略）；
 - 文本类转换：直接输入文本；
 - JWT 解码：粘贴完整 JWT；
-- 时间戳换算：粘贴时间戳（如 `1735689600`、`1735689600123`）或日期时间（如 `2025-01-01 08:00:00`、`2025-01-01T00:00:00Z`）。
+- 时间戳换算：粘贴时间戳（如 `1735689600`、`1735689600123`）或日期时间（如 `2025-01-01 08:00:00`、`2025-01-01T00:00:00Z`）；
+- 校验和 / CRC：`Hex` 模式粘贴报文字节（如 `01 03 00 00 00 0A`），`Text` 模式直接输入文本（空格与换行会原样参与计算）。
 
 ### 第四步：选择编码（按需）
 
 需要按特定编码解释文本时，在 **Encoding** 下拉框选择（UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI，ANSI 会显示实际代码页如 `ANSI (CP936)`）。
 
 > 编码下拉只在当前转换用得到它时才可选：`Hex → Text`、`Text → Hex`、`Text → Base64`、`Base64 → Text` 四项可选，其余转换（Hex 互转、Base64 ↔ Hex、大小写、空格、长度、URL、JWT、JSON / XML 格式化与压缩）会自动置灰——它们不读编码，选什么都不影响结果。
+> **CRC Tools** 页签按 `Input` 决定：`Text` 模式可用编码，`Hex` 模式自动置灰。
 
 ### 第五步：执行
 
-点击按钮（按钮文字自动变为所选转换名），结果区显示：
+点击按钮（按钮文字自动变为所选转换名；CRC Tools 页按钮固定为 `Calculate`），结果区显示：
 
 ```
 Hex → Text:
@@ -250,7 +299,7 @@ hello
 
 ### 第六步：清理
 
-点击 Clear 清空输入与结果，进行下一次转换。
+点击 Clear 清空输入与结果，进行下一次转换（CRC Tools 页签同样如此）。
 
 结果区也带右键菜单：在结果区上点右键选 Clear，只清结果区的历史输出，输入区与当前选项保持不动——换样本连续转换时不用重新选类型和编码。
 
@@ -262,7 +311,8 @@ hello
 
 ```
 ┌────────────────────────────────────────────────┐
-│  页签：[Text Tools] [Number Tools] [Time Tools]│
+│  页签：[Text Tools][Number Tools][Time Tools]  │
+│        [CRC Tools]                             │
 ├────────────────────────────────────────────────┤
 │  Text Tools：                                  │
 │    选择：Select（转换类型）                    │
@@ -283,6 +333,13 @@ hello
 │    时区：Zone（Local / UTC / 固定偏移）        │
 │    输入区：Source                              │
 │    [执行按钮]  [Clear]                         │
+├────────────────────────────────────────────────┤
+│  CRC Tools：                                   │
+│    算法：Algorithm（校验和 / CRC，10 种）      │
+│    输入：Input（Text / Hex）                   │
+│    编码：Encoding（仅 Text 模式可选）          │
+│    输入区：Source                              │
+│    [Calculate]  [Clear]                        │
 ├────────────────────────────────────────────────┤
 │  结果区（彩色显示）                            │
 └────────────────────────────────────────────────┘
@@ -305,13 +362,15 @@ hello
 | Number → Hex | 逗号 / 分号 / 空格分隔的多个数值 | 整型支持 `0x` 前缀；输出以空格分隔的 Hex；`NaN`/`Infinity` 会按 IEEE754 编码并给出提示 |
 | Timestamp → DateTime | 可选正负号 + 半角数字（不支持小数与单位后缀） | Auto 按有效位数识别（1~11 位秒、12~15 位毫秒）；16 位及以上、超出 0001~9999 年报 `Timestamp out of range`；结果给时区时间、UTC、ISO 8601 与秒/毫秒 |
 | DateTime → Timestamp | `yyyy-MM-dd[ HH:mm[:ss[.fffffff]]]`、`T` 分隔、`/` 分隔、仅日期，可选 `Z` / `±HH:mm` 偏移 | 不带偏移按 Zone 解释，带偏移以输入为准并提示；日期不存在、时间越界、偏移非法给具体原因；结果给秒、毫秒、时区时间、UTC 与 ISO 8601 |
+| CRC Tools（Text 模式） | 任意文本（不 Trim、不去换行） | 按所选编码转字节后计算，空格 / 换行 / 制表符都参与；结果行给字节数、Hex（BE / LE）与十进制值；超过 10 MB 警告并拒绝 |
+| CRC Tools（Hex 模式） | Hex（偶数位） | 复用 `HexText` 归一化（空白、分隔符、`0x` 前缀自动忽略）；奇数位或含非 Hex 字符红色报错；超过 10 MB 警告并拒绝 |
 
 > 输入侧统一口径：空白（含全角空格）、换行、制表符、`0x`/`0X` 前缀、`,` `，` `;` `；` `-` `:` `：` 分隔符都会被当作分隔处理，可直接粘贴从日志、抓包工具、设备手册里复制的内容。
 > 例外是 `Get Length`：它同时服务任意文本，只有**确认是合法 Hex** 时才套用上述口径，否则按字符数计（见上表与 FAQ Q5）。
 
 ### 编码选择
 
-- 只影响文本↔字节的四项转换：Hex → Text / Text → Hex / Text → Base64 / Base64 → Text；选到其余转换（含 JSON / XML 格式化与压缩）时编码下拉自动置灰，避免误以为它会参与运算；
+- 只影响文本↔字节的转换：Text Tools 的 Hex → Text / Text → Hex / Text → Base64 / Base64 → Text，以及 CRC Tools 的 `Text` 模式；选到其余转换（含 JSON / XML 格式化与压缩、CRC Tools 的 `Hex` 模式）时编码下拉自动置灰，避免误以为它会参与运算；
 - **GBK (CP936)** 用于中文环境（与国产设备/系统交互时常用），以前这一项叫 GB2312；
 - **Latin-1** 把每个字节原样映射成一个字符，适合"先看清原始字节"；反方向把中文按 Latin-1 编码会变成 `?`；
 - **UTF-16BE** 用于大端宽字符串（部分仪表与自定义协议按网络字节序传字符串），现有的 `Unicode` 是小端（UTF-16 LE）；
@@ -329,6 +388,7 @@ hello
 5. **中文编码陷阱**：与 GBK/GB2312 系统交互时，文本↔Hex/Base64 转换记得切换 `GBK (CP936)` 编码，否则中文会变乱码。
 6. **数值换算流水线**：报文 Hex → `Remove Spaces` 清理 → Number Tools 按类型与字节序解算 → 得到工程值；反过来把设定值打包成 Hex，再 `Add Spaces` 分段后下发，形成完整的"读—算—写"闭环。
 7. **时区核对**：同一时间戳切 `Local` / `UTC` / 对方偏移对照墙钟时间，时间戳行与 UTC 行始终不变；输入自带 `Z` 或 `±HH:mm` 时以输入为准，橙色提示会说明所选时区只用于展示。
+8. **CRC 报文核对**：从抓包/日志复制含校验的整帧 → CRC Tools 选 `Hex` 与对应算法，粘贴参与校验的字节（不含帧尾校验）→ 把结果行的 `LE` 与帧尾末两字节对照；改动数据字段后重新算，不必手工查表。
 
 ---
 
@@ -354,6 +414,10 @@ XML 格式化/压缩：XmlReader（DtdProcessing.Prohibit）→ XDocument(LoadOp
             浮点：SingleToInt32Bits / DoubleToInt64Bits 后再按字节序读写
 时间戳 ↔ 日期时间：DateTimeOffset.FromUnixTimeMilliseconds / ToUnixTimeSeconds / ToUnixTimeMilliseconds
             + TimeZoneInfo.Local（夏令时缺口与重复时刻）；日期时间用正则校验后按分量构造
+校验和 / CRC：ChecksumCatalog 10 条描述符（名称 / 位宽 / 多项式 / init / refin / refout / xorout / 校验值）
+            → ChecksumCalculator：SUM8 / XOR8 / LRC / Internet Checksum 直接计算；
+              CRC 按描述符生成 256 项查找表（反射用反向多项式低位先出，非反射用原多项式高位先出），
+              查表按算法实例缓存；Refin ≠ Refout 的组合退回逐位通用实现
 ```
 
 ### 关键设计点
@@ -372,6 +436,7 @@ XML 格式化/压缩：XmlReader（DtdProcessing.Prohibit）→ XDocument(LoadOp
 - **JWT 解码**：将 JWT 按 `.` 分段，Header/Payload 段做 Base64Url 解码输出 JSON，签名段（第三段）不做校验——纯查看工具语义。
 - **JSON / XML 格式化**：合法性判定完全交给框架解析器（`JsonDocument` / `XDocument`），不手写扫描器；输入首尾空白与开头的 BOM 先剥掉再解析，空输入由执行入口统一给出橙色警告，解析失败统一转成带原因的 `ArgumentException` 走红色错误行。
   XML 解析刻意用 `LoadOptions.PreserveWhitespace` 完整读入后再按语义清理排版空白：默认解析会把 `<v>   </v>` 这类纯空白字段值当缩进丢掉；清理由 `StructuredTextFormatter` 完成，并受 `xml:space` 约束。
+- **校验和 / CRC 参数化**：10 种算法只在 `ChecksumCatalog` 里各写一条描述符（位宽与 Rocksoft 参数），计算、参数行与工装自检全部由同一份描述符驱动，不在计算器里为每个 CRC 各写一遍；每条描述符都带 `123456789` 的标准校验值，工装逐条断言，参数抄错会立即失败。`Internet Checksum` 按 RFC 1071 对 16 位大端字做反码求和，奇数长度末尾补 `0x00` 且结果区给出橙色提示。`ChecksumInput` 单独负责 Text / Hex 转字节与 10 MB 上限判断，便于工装脱离界面验证。
 
 ---
 
@@ -420,6 +485,9 @@ Auto 按有效位数识别：1~11 位为秒、12~15 位为毫秒，16 位及以�
 **Q13：日期时间报 `Invalid datetime` / `Invalid timezone offset`？**
 按提示检查：月份 1~12、日期不能超过当月天数（`2025-02-30`、平年 `2025-02-29` 均非法，闰年 `2024-02-29` 合法）、时分秒 `00~23` / `00~59`、年份必须 4 位且月份日期两位（`2025-1-1` 不识别）；偏移范围 `-14:00` ~ `+14:00`。输入含 1~7 位小数秒时，超出毫秒的非零位数会截断并给出警告。`Local` 时区下夏令时缺口里的本地时间不存在，会直接报错。
 
+**Q14：CRC Tools 算出来的值跟设备 / 在线工具不一样？**
+按顺序核对三件事：①**算法变体**（如 `CRC-16/MODBUS` 与 `CRC-16/CCITT-FALSE` 都是 16 位但参数不同，结果行第三行的 `Params` 会列出当前使用的 `poly / init / refin / refout / xorout`）；②**参与计算的字节范围**（帧头/站号/功能码/数据都算不算、帧尾校验本身不算）；③**字节序**：结果行 `BE` 是大端拼成的完整字，`LE` 才是按线上小端顺序排列的字节（Modbus RTU 帧尾应看 `LE`，例如 `4B37` 对应线上 `37 4B`）。另外注意 `Text` 模式不会去掉空格与换行，哪怕多一个换行结果就不同，核对报文请用 `Hex` 模式。
+
 ---
 
 ## 九、与其他插件协同使用
@@ -427,7 +495,7 @@ Auto 按有效位数识别：1~11 位为秒、12~15 位为毫秒，16 位及以�
 | 插件 | 协同方式 |
 |---|---|
 | Modbus Parse | Add Spaces 格式化报文后再粘贴解析；解析出的寄存器 Hex 可用 Number Tools 换算成工程值 |
-| Modbus Master / Slave | 读回的寄存器数据按 float/int 等类型换算核对，或把设定值打包成写寄存器报文 |
+| Modbus Master / Slave | 读回的寄存器数据按 float/int 等类型换算核对，或把设定值打包成写寄存器报文；CRC Tools 选 `CRC-16/MODBUS` 可核算/核对 RTU 帧尾 `LE` 字节 |
 | TCP/UDP 系列 | 将日志中的报文 Remove Spaces / To Upper Case 整理后复用 |
 | Data Hasher | 编码转换与哈希校验互补，完整的数据处理链 |
 | Serial Monitor | 文本指令与 Hex 报文互转后发送 |
@@ -440,5 +508,5 @@ Auto 按有效位数识别：1~11 位为秒、12~15 位为毫秒，16 位及以�
 - **工控工程师**：报文格式整理、文本↔Hex 转换、设备时间字段换算；
 - **接口/后端开发者**：URL、Base64、JWT 日常处理，日志与接口时间戳排查；
 - **测试人员**：报文构造与还原、数据格式转换；
-- **协议开发者**：长度计算、字节序格式化；
+- **协议开发者**：长度计算、字节序格式化、报文校验和 / CRC 核对；
 - **任何与技术打交道的人**：把常用"小转换"装进工具箱。

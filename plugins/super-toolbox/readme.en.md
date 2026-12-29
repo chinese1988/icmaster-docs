@@ -2,7 +2,7 @@
 
 [中文文档](./readme.md)
 
-> An everyday encoding and conversion toolbox — gathers string, hex, number, timestamp, URL, Base64, JWT, JSON/XML and other common conversions into one place: select, convert, done.
+> An everyday encoding and conversion toolbox — gathers string, hex, number, timestamp, checksum / CRC, URL, Base64, JWT, JSON/XML and other common conversions into one place: select, convert, done.
 > Aimed at the frequent "small conversions" in industrial debugging, protocol development, API integration, and daily development.
 
 ---
@@ -16,6 +16,7 @@ In industrial control and software development there are always small chores: tu
 - **Text Tools tab**: 18 text and encoding conversions (including JSON / XML format and minify), chosen from a dropdown and run with one click;
 - **Number Tools tab**: integer and floating-point values ↔ hex, with 9 numeric types and big/little endian;
 - **Time Tools tab**: Unix timestamps (seconds / milliseconds) ↔ date-time strings, with local / UTC / fixed-offset zones;
+- **CRC Tools tab**: 10 common checksums and CRCs (SUM8 / XOR8 / LRC / Internet Checksum, plus CRC-8 / CRC-8/MAXIM / CRC-16/MODBUS / CRC-16/CCITT-FALSE / CRC-16/XMODEM / CRC-32), with Text / Hex input and big-endian, little-endian and decimal results;
 - Multiple **character encodings** (UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK / ANSI, where ANSI means the system code page);
 - Colored result area (info black, result blue, warning orange, error red);
 - Ready to use, no network, no extra tools.
@@ -24,10 +25,11 @@ In industrial control and software development there are always small chores: tu
 
 | Feature | Description |
 |---|---|
-| Three tabs | Text Tools (text/encoding) + Number Tools (numbers) + Time Tools (timestamps) |
+| Four tabs | Text Tools (text/encoding) + Number Tools (numbers) + Time Tools (timestamps) + CRC Tools (checksums and CRCs) |
 | 18 conversions | String ↔ Hex, case, spaces, length, URL, Base64, JWT, JSON / XML format and minify |
 | Number conversion | Hex ↔ number, 9 types + big/little endian |
 | Timestamp conversion | Seconds / milliseconds ↔ date-time; Auto detects the unit; local / UTC / fixed-offset zones; results give seconds, milliseconds, UTC, and ISO 8601 |
+| Checksum / CRC | 10 common algorithms: SUM8 / XOR8 (BCC) / LRC / Internet Checksum, CRC-8 / CRC-8/MAXIM / CRC-16/MODBUS / CRC-16/CCITT-FALSE / CRC-16/XMODEM / CRC-32; Hex (BE / LE) and decimal results |
 | Multiple encodings | UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI (system code page, CP936 on Simplified Chinese Windows) |
 | One-click run | Choose a conversion → enter input → run |
 | Colored results | Info/result/error in distinct colors, easy to read |
@@ -161,6 +163,44 @@ Milliseconds: 1735689600123
 
 - **Clear**: empties input and results without resetting direction / unit / zone; the result area's right-click `Clear` clears only results, leaving input and options. Result text can be selected and copied with Ctrl+C; there is no separate copy button.
 
+### 10. Checksum / CRC (CRC Tools Tab)
+
+Checksum bytes at the end of a device frame, CRC on sensors and memory, IP/TCP/UDP header checksums — doing them by hand is error-prone, and online tools raise data-leak concerns. The **CRC Tools** tab packs the 10 most common algorithms for industrial and everyday debugging, computing them in one click and giving the byte-order results at the same time:
+
+| Algorithm | Width | Rule / parameters (poly / init / reflected / xorout) | `"123456789"` check value | Typical use |
+|---|---|---|---|---|
+| `SUM8` | 8 | byte-wise sum mod 256 | `DD` | DL/T 645-2007 and similar frame checksums |
+| `XOR8 (BCC)` | 8 | byte-wise XOR | `31` | Block check character on serial devices |
+| `LRC` | 8 | `(256 − (Σ bytes mod 256)) mod 256` | `23` | Modbus ASCII frame trailer |
+| `Internet Checksum` | 16 | RFC 1071 one's-complement sum of 16-bit words, odd length pads `0x00` | `F62A` (9 bytes) | IPv4 / TCP / UDP / ICMP header checksum |
+| `CRC-8` | 8 | `0x07 / 0x00 / no / 0x00` | `F4` | Generic 8-bit CRC, sensors / EEPROM |
+| `CRC-8/MAXIM` | 8 | `0x31 / 0x00 / yes / 0x00` | `A1` | 1-Wire devices (DS18B20 etc.) |
+| `CRC-16/MODBUS` | 16 | `0x8005 / 0xFFFF / yes / 0x0000` | `4B37` | Modbus RTU frame trailer (low byte first on the wire) |
+| `CRC-16/CCITT-FALSE` | 16 | `0x1021 / 0xFFFF / no / 0x0000` | `29B1` | Common variant on HMIs and meters |
+| `CRC-16/XMODEM` | 16 | `0x1021 / 0x0000 / no / 0x0000` | `31C3` | Legacy meters, firmware, serial protocols |
+| `CRC-32` | 32 | `0x04C11DB7 / 0xFFFFFFFF / yes / 0xFFFFFFFF` | `CBF43926` | Ethernet / ZIP / PNG, file checks (same algorithm as Data Hasher's CRC32) |
+
+> Only the common ones are included: low-frequency or industry-specific algorithms such as `SUM16`, `Fletcher-16`, `Adler-32`, `CRC-16/ARC`, `CRC-16/KERMIT`, `CRC-16/X-25`, `CRC-16/DNP`, `CRC-8/SAE-J1850`, `CRC-32C` and `CRC-64` are not included.
+
+| Option | Description |
+|---|---|
+| Algorithm | The 10 algorithms above, default `SUM8`; ordered checksum → CRC-8 → CRC-16 → CRC-32 |
+| Input | `Text` (converts the input text to bytes with the selected encoding) / `Hex` (parses a hex byte string, ignoring spaces, `0x` prefixes and separators such as `,` `;` `-` `:`), default `Text` |
+| Encoding | `UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI`, available in `Text` mode only; greyed out in `Hex` mode |
+
+- **Input rules**: `Text` mode **does not trim and does not strip line breaks** — spaces, tabs and newlines are part of the data being checked; `Hex` mode reuses the shared `HexText` normalization, any letter case is accepted, separators and `0x` prefixes are ignored; empty input gives `Warning: input is empty, nothing to compute`; invalid hex (odd digit count, non-hex characters) reports a red error with the reason; single input is capped at **10 MB**, beyond which a warning is shown and the calculation is refused (never silently truncated).
+- **Result rules**: every `Calculate` click appends one block; history is never overwritten:
+  ```
+  CRC-16/MODBUS (16-bit), input 9 bytes
+  Hex: 4B 37   (BE: 4B37, LE: 37 4B)   Dec: 19255
+  Params: poly=0x8005 init=0xFFFF refin=true refout=true xorout=0x0000
+  ```
+  - First line: algorithm name, width and the number of bytes covered (`Text` mode uses the byte count after conversion with the selected encoding);
+  - Second line (blue): `Hex` lists the bytes in big-endian order; `BE` is the complete word built big-endian and `LE` the bytes in on-the-wire little-endian order (`4B37` ↔ `37 4B`, ready to copy into a frame); `Dec` is the unsigned decimal value; 8-bit algorithms show only `Hex: DD   Dec: 221` without repeating BE/LE;
+  - Third line: CRCs show Rocksoft parameters (`poly / init / refin / refout / xorout`), checksums show the rule text;
+  - `Internet Checksum` with an odd byte count adds an orange notice: a trailing `0x00` byte is padded (RFC 1071), while the byte count reported is still the original length.
+- **Clear semantics**: the red `Clear` below the input area **empties input and results in one click**, like the other three tabs; the result area's right-click `Clear` **clears results only**, keeping input and options. Changing the algorithm or input format does not run automatically; click `Calculate`.
+
 ---
 
 ## 3. Application Scenarios
@@ -210,6 +250,12 @@ Temperatures, pressures, and flows returned by devices are often float/double or
 - To send a time to an API or device: `DateTime -> Timestamp` converts `2025-01-01 08:00:00` to seconds/milliseconds in the chosen zone;
 - Input like `2025-01-01T00:00:00Z` with an offset: just paste — the input offset wins and any difference from the selected zone is flagged.
 
+### Scenario 8: Frame Checksum and CRC (CRC Tools)
+
+- To verify the trailer of a frame returned by a device: paste the bytes covered by the checksum into CRC Tools `Hex` mode (spaces, commas and `0x` prefixes paste fine), pick the algorithm, and compare the `BE` / `LE` output with the trailing bytes;
+- To build a downlink frame: compute `CRC-16/MODBUS` on the payload in hex; the `LE` value in the result line (e.g., `37 4B`) is exactly the two bytes to put on the Modbus RTU wire (low byte first);
+- Use `SUM8` for domestic meter / DL/T 645 frame sums, `XOR8 (BCC)` for serial block checks, `LRC` for Modbus ASCII, and `Internet Checksum` for IP/TCP/UDP headers — all on the same tab.
+
 ---
 
 ## 4. Quick Start
@@ -222,24 +268,27 @@ Find **Super Toolbox** in the plugin tree of the main window and create an insta
 
 - Text/encoding conversions: pick from **Select** on the **Text Tools** tab (e.g., `Hex → Text`);
 - Number conversions: on **Number Tools**, pick `Hex → Number` or `Number → Hex` in **Select**, then choose **Type** and **Endian**;
-- Timestamp conversion: on **Time Tools**, pick `Timestamp -> DateTime` or `DateTime -> Timestamp`; for `Timestamp -> DateTime` optionally set **Unit** (Auto / Seconds / Milliseconds) and **Zone** (Local / UTC / fixed offset).
+- Timestamp conversion: on **Time Tools**, pick `Timestamp -> DateTime` or `DateTime -> Timestamp`; for `Timestamp -> DateTime` optionally set **Unit** (Auto / Seconds / Milliseconds) and **Zone** (Local / UTC / fixed offset);
+- Checksum / CRC: on **CRC Tools**, pick the algorithm in **Algorithm** (e.g., `CRC-16/MODBUS`), then choose `Text` or `Hex` in **Input**.
 
 ### Step 3: Enter Input
 
 - Hex conversions: paste a hex string (spaces ignored automatically);
 - Text conversions: type text;
 - JWT decode: paste a complete JWT;
-- Timestamp conversion: paste a timestamp (`1735689600`, `1735689600123`) or a date-time (`2025-01-01 08:00:00`, `2025-01-01T00:00:00Z`).
+- Timestamp conversion: paste a timestamp (`1735689600`, `1735689600123`) or a date-time (`2025-01-01 08:00:00`, `2025-01-01T00:00:00Z`);
+- Checksum / CRC: paste message bytes in `Hex` mode (e.g., `01 03 00 00 00 0A`), or type text in `Text` mode (spaces and line breaks take part in the calculation as-is).
 
 ### Step 4: Choose Encoding (If Needed)
 
 To interpret text in a specific encoding, pick it in **Encoding** (UTF-8 / ASCII / Unicode / UTF-16BE / Latin-1 / GBK (CP936) / ANSI; ANSI shows the real code page, e.g., `ANSI (CP936)`).
 
 > Encoding is only selectable when the current conversion uses it: `Hex → Text`, `Text → Hex`, `Text → Base64`, `Base64 → Text`. All others (hex conversions, Base64 ↔ Hex, case, spaces, length, URL, JWT, JSON/XML format/minify) grey it out — they do not read it, so the choice does not affect results.
+> **CRC Tools** decides by `Input`: encoding is available in `Text` mode and greyed out in `Hex` mode.
 
 ### Step 5: Run
 
-Click the button (its text becomes the selected conversion name); the result area shows:
+Click the button (its text becomes the selected conversion name; on CRC Tools the button stays `Calculate`); the result area shows:
 
 ```
 Hex → Text:
@@ -248,7 +297,7 @@ hello
 
 ### Step 6: Clear
 
-Click **Clear** to empty input and results for the next conversion.
+Click **Clear** to empty input and results for the next conversion (the same on the CRC Tools tab).
 
 The result area also has a right-click menu: **Clear** there clears only the result history, leaving input and options alone — no need to reselect type and encoding when trying sample after sample.
 
@@ -260,7 +309,8 @@ The result area also has a right-click menu: **Clear** there clears only the res
 
 ```
 ┌────────────────────────────────────────────────┐
-│  Tabs: [Text Tools] [Number Tools] [Time Tools] │
+│  Tabs: [Text Tools][Number Tools][Time Tools]   │
+│        [CRC Tools]                              │
 ├────────────────────────────────────────────────┤
 │  Text Tools:                                     │
 │    Select (conversion type)                      │
@@ -281,6 +331,13 @@ The result area also has a right-click menu: **Clear** there clears only the res
 │    Zone (Local / UTC / fixed offset)             │
 │    Input: Source                                 │
 │    [Run button]  [Clear]                         │
+├────────────────────────────────────────────────┤
+│  CRC Tools:                                      │
+│    Algorithm (checksum / CRC, 10 algorithms)     │
+│    Input (Text / Hex)                            │
+│    Encoding (available in Text mode only)        │
+│    Input: Source                                 │
+│    [Calculate]  [Clear]                          │
 ├────────────────────────────────────────────────┤
 │  Result area (colored)                           │
 └────────────────────────────────────────────────┘
@@ -303,13 +360,15 @@ The result area also has a right-click menu: **Clear** there clears only the res
 | Number → Hex | Values separated by comma / semicolon / space | Integers accept `0x` prefix; output is space-separated hex; `NaN`/`Infinity` encode per IEEE 754 with a notice |
 | Timestamp → DateTime | Optional sign + ASCII digits (no fractions or unit suffixes) | Auto detects by significant digits (1–11 digits seconds, 12–15 digits milliseconds); 16+ digits or outside years 0001–9999 reports `Timestamp out of range`; output gives zone time, UTC, ISO 8601, and seconds/milliseconds |
 | DateTime → Timestamp | `yyyy-MM-dd[ HH:mm[:ss[.fffffff]]]`, `T`-separated, `/`-separated, date-only, optional `Z` / `±HH:mm` offset | No offset → interpreted in Zone; with offset → input wins, flagged; non-existent dates, out-of-range time, illegal offsets give specific reasons; output gives seconds, milliseconds, zone time, UTC, and ISO 8601 |
+| CRC Tools (Text mode) | Any text (no trim, no newline removal) | Converted to bytes with the selected encoding, then computed; spaces / line breaks / tabs all take part; result lines give byte count, Hex (BE / LE) and decimal value; over 10 MB warns and refuses |
+| CRC Tools (Hex mode) | Hex (even length) | Reuses `HexText` normalization (whitespace, separators, `0x` prefix ignored); odd length or non-hex characters → red error; over 10 MB warns and refuses |
 
 > Unified input convention: whitespace (including full-width spaces), newlines, tabs, `0x`/`0X` prefixes, and `,` `，` `;` `；` `-` `:` `：` separators are all treated as separators — paste straight from logs, packet captures, or manuals.
 > The exception is `Get Length`: it also serves arbitrary text, so the convention applies only when the input is confirmed valid hex; otherwise it counts characters (see table and FAQ Q5).
 
 ### Encoding Selection
 
-- Affects only the four text ↔ byte conversions: Hex → Text / Text → Hex / Text → Base64 / Base64 → Text; for all others (including JSON/XML format and minify) the encoding dropdown is greyed out, avoiding the impression that it participates;
+- Affects only the text ↔ byte conversions: Text Tools' Hex → Text / Text → Hex / Text → Base64 / Base64 → Text, plus the `Text` mode of CRC Tools; for all others (including JSON/XML format and minify and CRC Tools' `Hex` mode) the encoding dropdown is greyed out, avoiding the impression that it participates;
 - **GBK (CP936)** is for Chinese environments (common with domestic devices/systems); this item used to be called GB2312;
 - **Latin-1** maps each byte to one character, good for "seeing raw bytes first"; encoding Chinese as Latin-1 turns it into `?`;
 - **UTF-16BE** is for big-endian wide strings (instruments and custom protocols sometimes send strings in network byte order); the existing `Unicode` is little-endian (UTF-16 LE);
@@ -326,6 +385,7 @@ The result area also has a right-click menu: **Clear** there clears only the res
 5. **Chinese encoding pitfalls**: with GBK/GB2312 systems, switch the encoding to `GBK (CP936)` for text ↔ Hex/Base64 conversions, or Chinese turns to garbage;
 6. **Value conversion pipeline**: frame hex → `Remove Spaces` → Number Tools by type and endian → engineering value; conversely pack setpoints into hex, `Add Spaces` to segment, and send — a complete read–calculate–write loop;
 7. **Time zone checking**: switch the same timestamp between `Local` / `UTC` / the peer's offset to compare wall clocks; the Seconds and UTC lines never change. If the input carries `Z` or `±HH:mm`, the input wins and an orange notice explains that the selected zone is for display only.
+8. **Frame checksum check**: copy a whole frame (with checksum) from a capture or log → on CRC Tools choose `Hex` and the matching algorithm, paste the bytes covered by the checksum (excluding the trailing check bytes) → compare the `LE` value in the result line with the last two frame bytes; after editing a data field just recompute — no hand-built lookup tables.
 
 ---
 
@@ -351,6 +411,10 @@ Number ↔ Hex: BinaryPrimitives reads/writes by Big-Endian / Little-Endian
              floats: SingleToInt32Bits / DoubleToInt64Bits, then read/write by byte order
 Timestamp ↔ DateTime: DateTimeOffset.FromUnixTimeMilliseconds / ToUnixTimeSeconds / ToUnixTimeMilliseconds
             + TimeZoneInfo.Local (DST gaps and ambiguous times); date-time validated by regex then built from components
+Checksum / CRC: ChecksumCatalog — 10 descriptors (name / width / polynomial / init / refin / refout / xorout / check value)
+            → ChecksumCalculator: SUM8 / XOR8 / LRC / Internet Checksum computed directly;
+              CRCs build a 256-entry lookup table per descriptor (reflected: reversed polynomial, LSB-first;
+              non-reflected: polynomial, MSB-first), cached per algorithm instance; Refin ≠ Refout falls back to a bitwise generic loop
 ```
 
 ### Key Design Points
@@ -365,6 +429,7 @@ Timestamp ↔ DateTime: DateTimeOffset.FromUnixTimeMilliseconds / ToUnixTimeSeco
 - **Partial success at boundaries**: when the timestamp is inside years 0001–9999 but adding the chosen zone offset overflows the wall clock, UTC and timestamp lines still print, only the zone line is omitted with a warning;
 - **JWT decoding**: split by `.`, Base64Url-decode the Header/Payload segments to JSON, signature (third) segment is not verified — pure viewer semantics;
 - **JSON / XML formatting**: validity is decided entirely by the framework parsers (`JsonDocument` / `XDocument`), no hand-written scanner; leading/trailing whitespace and a leading BOM are stripped before parsing; empty input gets an orange warning from the entry point, and parse failures become an `ArgumentException` with the reason on the red error line. XML is deliberately loaded with `LoadOptions.PreserveWhitespace` and then layout whitespace is cleaned semantically: default parsing would drop all-whitespace values like `<v>   </v>`; cleaning is done by `StructuredTextFormatter` and respects `xml:space`.
+- **Checksum / CRC, data-driven**: the 10 algorithms are one descriptor each in `ChecksumCatalog` (width and Rocksoft parameters); computation, the parameter line and the harness self-check are all driven by the same descriptors, not re-coded per CRC in the calculator. Every descriptor carries its standard `"123456789"` check value, asserted one by one by the harness, so a mistyped parameter fails immediately. `Internet Checksum` follows RFC 1071 (one's-complement sum of 16-bit big-endian words), pads a trailing `0x00` for odd lengths and prints an orange notice. `ChecksumInput` alone handles Text / Hex to bytes and the 10 MB limit, so the harness can verify it without the UI.
 
 ---
 
@@ -412,6 +477,9 @@ Auto detects by significant digits: 1–11 digits seconds, 12–15 digits millis
 **Q13: `Invalid datetime` / `Invalid timezone offset`?**
 Check per the message: months 1–12; day not beyond the month's length (`2025-02-30`, `2025-02-29` in a non-leap year are invalid; `2024-02-29` is valid); hour 00–23, minute/second 00–59; year 4 digits, month/day 2 digits (`2025-1-1` is not recognized); offset `-14:00` to `+14:00`. With 1–7 fractional-second digits, non-zero digits beyond milliseconds are truncated with a warning. In the `Local` zone, local times inside a DST gap do not exist and raise an error.
 
+**Q14: The CRC Tools value differs from the device or an online tool?**
+Check three things in order: ① **algorithm variant** (e.g., `CRC-16/MODBUS` and `CRC-16/CCITT-FALSE` are both 16-bit but differ in parameters — the `Params` line, third line of the result, lists the `poly / init / refin / refout / xorout` in use); ② **byte range covered** (whether header / slave ID / function code / data are included; the trailing check bytes themselves are not); ③ **byte order**: `BE` is the complete word in big-endian, `LE` is the bytes in on-the-wire little-endian order (for a Modbus RTU trailer read `LE` — `4B37` corresponds to `37 4B` on the wire). Also note `Text` mode does not strip spaces or line breaks: one extra newline changes the result, so use `Hex` mode when checking a frame.
+
 ---
 
 ## 9. Collaboration with Other Plugins
@@ -419,7 +487,7 @@ Check per the message: months 1–12; day not beyond the month's length (`2025-0
 | Plugin | How they work together |
 |---|---|
 | Modbus Parse | Add Spaces to format a frame before pasting it for parsing; register hex from the parser can be decoded in Number Tools |
-| Modbus Master / Slave | Decode register values as float/int to verify, or pack setpoints into write frames |
+| Modbus Master / Slave | Decode register values as float/int to verify, or pack setpoints into write frames; pick `CRC-16/MODBUS` in CRC Tools to compute / check the RTU trailing `LE` bytes |
 | TCP/UDP family | Remove Spaces / To Upper Case tidies frames from logs for reuse |
 | Data Hasher | Encoding conversion and hashing complement each other for a full data pipeline |
 | Serial Monitor | Convert text commands ↔ hex frames before sending |
@@ -432,5 +500,5 @@ Check per the message: months 1–12; day not beyond the month's length (`2025-0
 - **Industrial control engineers**: tidying frame formats, text ↔ hex, device time fields;
 - **API/backend developers**: daily URL, Base64, JWT handling; log and API timestamp checks;
 - **Testers**: frame construction and recovery, format conversion;
-- **Protocol developers**: length computation, byte-order formatting;
+- **Protocol developers**: length computation, byte-order formatting, frame checksum / CRC verification;
 - **Anyone working with technology**: everyday "small conversions" in one toolbox.
