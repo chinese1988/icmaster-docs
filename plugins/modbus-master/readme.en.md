@@ -18,6 +18,7 @@ Modbus is one of the **most widely used** communication protocols in industry: a
 - Supports all common read and write function codes (01/02/03/04/05/06/0F/10);
 - **Multi-task, multi-instance**: several feature tabs can run in one plugin window, polling different slaves or data areas at the same time;
 - Each tab configures its own scan rate and display format independently;
+- Record selected points to a CSV file on each response and view the last 60 seconds as trend curves;
 - Project configurations can be saved and loaded (`.mom` files) to restore a debugging setup quickly on site.
 
 ### Feature Overview
@@ -34,6 +35,8 @@ Modbus is one of the **most widely used** communication protocols in industry: a
 | Double-click to write | Double-clicking a cell opens a write dialog; single or batch writes |
 | Request-response matching | TCP by transaction ID; RTU/ASCII by slave + function code |
 | One-click frame parsing | Right-click a selected frame in the log → Modbus Parse |
+| Data recording | Selected points written to a CSV file on each response (UTF-8 BOM, ready for Excel) |
+| Trend curves | Non-modal trend window showing up to 6 curves over the last 60 seconds; pause display anytime |
 | Project files | Save/load port + task configuration in one click (.mom) |
 
 ---
@@ -104,6 +107,31 @@ Every raw frame sent or received is recorded on the **Message** log page. To ins
 3. The Modbus parse window opens and breaks the selected frame down field by field (protocol type auto-detected; request/response direction taken from the TX/RX marker in the log).
 
 No copy-paste, no manual direction switching — from captured frame to understood frame in one step, especially useful for checksum failures, exception responses, and misaligned data.
+
+### 8. Data Recording and Trend
+
+**Recording & Trend entry (`Trend`)**: after connecting to a slave, click **Trend** on the toolbar. When no recording session is active, the **Record Data** dialog opens first; while recording, clicking **Trend** again just shows or reopens the trend window of the current session without interrupting recording.
+
+**Recording (`Record`)**: choose the tabs and points to record in the **Record Data** dialog:
+
+- Only read function tabs are listed (01 Read Coils / 02 Read Discrete Inputs / 03 Read Holding Registers / 04 Read Input Registers); write tabs are not included;
+- Check tabs on the left and points on the right (`Select All` / `Select None`); point names come from the names configured in the tab's table;
+- The dialog remembers the tab and point checks from the last **Start** (in memory only, never written to `.mom`): reopening restores that selection; the first open checks everything; tabs never recorded before default to all checked, while new addresses added to a previously recorded tab start unchecked;
+- Set the output CSV path at the bottom (default: `ModbusRecord_yyyyMMdd_HHmmss.csv` under Documents); a hint line below updates with the selection: all selected points are recorded to CSV, while the trend window shows at most 6 curves (the selected count is highlighted when it exceeds 6);
+- The file is a long table: one row per point per successful response, with timestamp, tab title, slave ID, function code, protocol address, PLC address, name, raw value (`Raw`) and the value in the tab's current display format (`Value`). All points in one response share a timestamp; failed or timed-out responses produce no rows;
+- Clicking **Start** begins recording and opens the **Modbus Trend** window automatically. Clicking **Stop Record** at the top right of the trend window, disconnecting the port, or closing the main window flushes the file and logs the sample count, dropped count and file path;
+- If a recorded tab is closed, its points are removed from the active session; when no points remain, recording stops automatically.
+
+**Trend (`Trend`)**: the trend window opens automatically after recording starts; click **Trend** again while recording to show or bring it to front:
+
+- The **Stop Record** button at the top right ends the current recording: flushes the file, changes the title to `Stopped`, and keeps the curves visible without adding new data — the window stays open. `Pause Display` only pauses UI refreshes; recording and CSV writing continue in the background;
+- The legend lists all recorded points with their latest values; check a point to draw its curve, **up to 6 curves at a time** (a 7th attempt shows `Trend shows at most 6 curves`);
+- The chart shows a rolling 60-second window with automatic Y-axis scaling; **hovering the mouse over the plot** shows a vertical reference line at that time, highlights each curve's point, and opens a value tooltip (time + value of each curve at that time);
+- Closing the trend window **does not** stop recording; clicking **Trend** again while recording reopens it and replays the in-memory buffer (last 60 seconds per point);
+- After stopping, clicking **Trend** opens the **Record Data** dialog again; when a new recording starts, a trend window left open from the previous recording is closed automatically and replaced by a new window bound to the new session (so it never keeps showing the previous point selection);
+- Trend data lives in memory only (7,200 points per point) and is never written to disk; use the CSV for later analysis.
+
+**Scope notes**: recording selection and output path apply to the current session only and are **not** saved into `.mom` project files; the tab/point checks are kept in memory for the most recent **Start** and reset to all-checked after the plugin window is closed. There is no on-disk history database, replay, or alarm feature — the CSV file is the history (open it in Excel or post-process with scripts), and the trend window only shows in-session data. Stopping recording ends the session; already-open curves stay visible but receive no new data.
 
 ---
 
@@ -198,6 +226,14 @@ Click **Apply** to generate the table, then **Read** to start polling:
 
 Click **Save All** to save a `.mom` file; load it directly next time.
 
+### Step 7: Record Data and View Trend
+
+1. Keep the connection open and let the tabs you want to record keep reading (or start recording first and click Read later);
+2. Click **Trend** on the toolbar, check the tabs and points in the **Record Data** dialog, confirm the output path and click **Start**; the trend window opens automatically and starts drawing;
+3. Click **Trend** again while recording to show or bring the trend window to front (closing the trend window does not stop recording);
+4. Click **Stop Record** at the top right of the trend window (or disconnect the port / close the main window) to finish; the log shows the file path and statistics;
+5. Open the generated CSV in Excel to query historical data by time.
+
 ---
 
 ## 5. Feature Details
@@ -211,7 +247,8 @@ Click **Save All** to save a `.mom` file; load it directly next time.
 │  Protocol: Modbus TCP / RTU / ASCII          │
 │  Connect / Disconnect                        │
 ├─────────────────────────────────────────────┤
-│  Toolbar: New / Open / Save All / tabs       │
+│  Toolbar: New / Open / Save All / tabs /      │
+│           Trend (single entry for recording)  │
 │  Tabs: [1-03 Holding Registers] [1-01 ...]   │
 │   ├─ Config: Slave ID / Function / Address / │
 │   │   Quantity / Scan Rate / Rows            │
@@ -312,7 +349,8 @@ UpdateCoilsValue / UpdateRegistersValue         refresh the table
 - **Frame parsing**: `FetchData` cuts complete frames from the byte stream by protocol boundary (RTU time gap / ASCII colon / TCP MBAP length); `ValidateResponse` checks slave ID, function code, CRC/LRC, and length;
 - **Data update**: parsed register values are delivered to the table through the `IUpdateValue` interface (`SetRegistersValue` / `SetCoilsValue`), and the returned count is checked against the requested count to prevent misalignment;
 - **Quantity limits**: enforced per function code (read coils 2000, read registers 125, write multiple coils 1968, write multiple registers 123); address overflow (Address+Quantity > 65536) is rejected;
-- **Concurrent logging**: logs are delivered asynchronously through a bounded channel; the Error page scrolls independently and trims at 50k/10k lines to prevent unbounded memory growth.
+- **Concurrent logging**: logs are delivered asynchronously through a bounded channel; the Error page scrolls independently and trims at 50k/10k lines to prevent unbounded memory growth;
+- **Data recording**: `ProcessResponseData` hands parsed results to `RecordSession.OnResponse` after updating the table; the session uses a bounded queue (10,000) and a single background writer that flushes every 200 rows or 1 second; when the queue is full samples are dropped and counted, never blocking the receive thread. Each point keeps a 7,200-point ring buffer for trend replay, and the trend window refreshes at 250 ms intervals (≤ 4 fps). Write errors are reported through the `WriteError` event to the main log and never propagate back to the communication thread.
 
 ---
 
@@ -335,6 +373,21 @@ Serial RTU is limited by baud rate: inter-frame gaps and response times are inhe
 
 **Q6: Too many tabs to manage?**
 Use the move-left/right buttons to reorder, Close to close the current tab, Close All to clear them. Save All backs up and restores every task.
+
+**Q7: Why does the CSV have fewer rows than "responses × points"?**
+Only successful read responses produce rows; failed or timed-out responses do not. Also, `Dropped` in the trend status bar and log counts samples discarded when the background write queue (capacity 10,000) is full, which normally never happens. Check the error log and the `Dropped` count to diagnose.
+
+**Q8: Why can only 6 curves be shown in the trend window?**
+To keep curves readable, the trend window shows at most 6 curves at a time. Uncheck one point to check another. The other points are still recorded to CSV. In the **Record Data** dialog, selecting more than 6 points shows a hint at the bottom ("N points selected: all are recorded to CSV; Trend shows at most 6 curves.") so you know upfront that the trend window starts with only the first 6 points checked.
+
+**Q9: Does closing the trend window stop recording? How do I stop and restart?**
+Closing the trend window does not stop recording; clicking **Trend** again during recording reopens it and replays the last 60 seconds from the buffer. Clicking **Stop Record** at the top right of the trend window ends the session, keeps the window open and changes the state to `Stopped`. Clicking **Trend** afterwards opens the **Record Data** dialog again; when you click **Start** to begin a new recording, the old trend window (even if still open) is closed automatically and replaced by a window bound to the new session, showing the new point selection.
+
+**Q10: Are recording settings saved in the `.mom` project file?**
+No. `.mom` stores only port and tab configuration and the output path is not saved; tab and point checks are remembered in memory from the last **Start**, so reopening the **Record Data** dialog restores them (first open, or after closing the plugin window, defaults to all checked) without writing them to disk. Clicking **Trend** when not recording checks that the port is connected first and lists only read function tabs.
+
+**Q11: CSV shows garbled Chinese or shifted columns in Excel?**
+The CSV is UTF-8 with BOM and CRLF newlines, so Excel opens it directly. Names containing commas, quotes or line breaks are quoted and escaped per RFC 4180; avoid reopening or re-saving with a different encoding that breaks quoting.
 
 ---
 
