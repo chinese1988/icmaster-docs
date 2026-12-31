@@ -4,7 +4,7 @@
 
 ## 项目简介
 
-良友工控助手（ICMaster）是一款专为工业自动化领域设计的综合性调试与开发工具集。本项目为良友工控助手的官方插件文档中心，汇集了 14 款核心插件的完整使用指南、技术原理详解及应用场景说明。
+良友工控助手（ICMaster）是一款专为工业自动化领域设计的综合性调试与开发工具集。本项目为良友工控助手的官方插件文档中心，汇集了 15 款核心插件的完整使用指南、技术原理详解及应用场景说明。
 
 良友工控助手致力于为工控工程师、自动化集成商、嵌入式开发者提供一站式的通信调试解决方案，覆盖 Modbus 协议、串口通信、网络调试、数据处理等常见工业场景。
 
@@ -12,7 +12,7 @@
 
 ## 插件列表
 
-本项目包含以下 14 款插件文档：
+本项目包含以下 15 款插件文档：
 
 ### 通信协议类
 
@@ -32,6 +32,7 @@
 | [UDP Unicast](./plugins/udp-unicast/readme.md) | UDP 单播 | 本地端口监听、指定目标发送、收发模式独立切换 |
 | [UDP Broadcast](./plugins/udp-broadcast/readme.md) | UDP 广播 | 广播接收/发送、单播发送、数据报大小控制 |
 | [UDP Multicast](./plugins/udp-multicast/readme.md) | UDP 组播 | 组播组接入、组播发送、环回控制、高级网络参数 |
+| [WebSocket Client](./plugins/websocket-client/readme.md) | WebSocket 客户端 | ws / wss 连接、Text / Binary 帧收发、握手响应展示、JSON 校验与日志美化、子协议与自定义请求头 |
 
 ### 串口通信类
 
@@ -66,7 +67,7 @@
 - **设备接入联调**：TCP/UDP 协议设备接入测试
 - **协议学习与教学**：Modbus 协议解析与报文分析
 - **嵌入式开发**：串口通信、AT 指令调试
-- **物联网应用**：MQTT 前的 TCP/UDP 通信测试
+- **物联网应用**：MQTT 前的 TCP/UDP 通信测试，以及设备与云平台之间的 WebSocket 长连接调试
 - **网络运维**：端口扫描、主机发现、网络故障排查
 
 ## 快速开始
@@ -115,6 +116,7 @@
 - **网络排查**：Network Scanner + TCP Client/Server（网络诊断）
 - **数据处理**：Data Hasher + Super Toolbox（数据转换与校验）
 - **加密联调**：Cipher Toolkit + 任意通信插件（加密链路的端到端验证）
+- **WebSocket 联调**：WebSocket Client + Network Scanner / TCP Client（先确认端口开放，再对比裸 TCP 与 WebSocket 的握手与收发）
 
 ## 文档更新
 

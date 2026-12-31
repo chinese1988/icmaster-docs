@@ -4,7 +4,7 @@
 
 ## Project Introduction
 
-Liangyou Industrial Control Assistant (ICMaster) is a comprehensive debugging and development toolset designed specifically for the industrial automation field. This project serves as the official plugin documentation center for Liangyou Industrial Control Assistant, compiling complete usage guides, detailed explanations of technical principles, and application scenario descriptions for 14 core plugins.
+Liangyou Industrial Control Assistant (ICMaster) is a comprehensive debugging and development toolset designed specifically for the industrial automation field. This project serves as the official plugin documentation center for Liangyou Industrial Control Assistant, compiling complete usage guides, detailed explanations of technical principles, and application scenario descriptions for 15 core plugins.
 
 Liangyou Industrial Control Assistant is committed to providing one-stop communication debugging solutions for industrial control engineers, automation integrators, and embedded developers, covering common industrial scenarios such as Modbus protocols, serial communication, network debugging, and data processing.
 
@@ -12,7 +12,7 @@ For an overview of the product's positioning, core capabilities and typical scen
 
 ## Plugin List
 
-This project includes documentation for the following 14 plugins:
+This project includes documentation for the following 15 plugins:
 
 ### Communication Protocol Class
 
@@ -32,6 +32,7 @@ This project includes documentation for the following 14 plugins:
 | [UDP Unicast](./plugins/udp-unicast/readme.en.md) | UDP Unicast | Local port listening, specified destination sending, independent switching of send/receive modes |
 | [UDP Broadcast](./plugins/udp-broadcast/readme.en.md) | UDP Broadcast | Broadcast receive/send, unicast sending, datagram size control |
 | [UDP Multicast](./plugins/udp-multicast/readme.en.md) | UDP Multicast | Multicast group access, multicast sending, loopback control, advanced network parameters |
+| [WebSocket Client](./plugins/websocket-client/readme.en.md) | WebSocket Client | ws / wss connections, Text / Binary frames, handshake response display, JSON validation and log formatting, subprotocols and custom headers |
 
 ### Serial Communication Class
 
@@ -66,7 +67,7 @@ Liangyou Industrial Control Assistant is primarily suitable for the following sc
 - **Device Integration Debugging**: TCP/UDP protocol device integration testing
 - **Protocol Learning and Teaching**: Modbus protocol parsing and message analysis
 - **Embedded Development**: Serial communication, AT command debugging
-- **IoT Applications**: TCP/UDP communication testing prior to MQTT
+- **IoT Applications**: TCP/UDP communication testing prior to MQTT, plus WebSocket long-connection debugging between devices and cloud platforms
 - **Network Operations**: Port scanning, host discovery, network troubleshooting
 
 ## Quick Start
@@ -115,6 +116,7 @@ Typical plugin combination usage scenarios:
 - **Network Troubleshooting**: Network Scanner + TCP Client/Server (Network Diagnosis)
 - **Data Processing**: Data Hasher + Super Toolbox (Data Conversion and Verification)
 - **Encryption Integration**: Cipher Toolkit + any communication plugin (end-to-end verification of encrypted links)
+- **WebSocket Integration**: WebSocket Client + Network Scanner / TCP Client (confirm the port is open, then compare raw TCP with WebSocket handshakes and traffic)
 
 ## Document Updates
 
