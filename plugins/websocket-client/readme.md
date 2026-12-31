@@ -121,7 +121,7 @@ JSON 文本内含换行时，日志会按多行显示：只有头行带时间戳
 | 选项 | 说明 |
 |---|---|
 | **Subprotocol** | 可空。填写后通过 `Sec-WebSocket-Protocol` 请求子协议（如 `mqtt`、`graphql-ws`）；包含非法字符时对话框内直接提示原因 |
-| **Headers** | 每行一个自定义请求头，格式 `Key: Value`（如 `Authorization: Bearer xxx`、`test: nihao`）；缺少冒号或键为空时提示出错行号；被运行时限制的请求头会提示具体原因；请求头随握手一并发送（名称不区分大小写），连接日志会以 `Request header: Key: Value` 逐条记录，也可用服务端日志或抓包核对 |
+| **Headers** | 每行一个自定义请求头，格式 `Key: Value`（如 `Authorization: Bearer xxx`、`test: nihao`）；缺少冒号或键为空时提示出错行号；被运行时限制的请求头会提示具体原因；请求头随握手一并发送（名称不区分大小写），连接日志会以 `Request header (custom): Key: Value` 逐条记录，也可用服务端日志或抓包核对 |
 | **Skip TLS certificate validation** | 默认关闭。仅对 `wss://` 生效，且**仅本次运行有效、不写入配置**；URL 为 `ws://` 时该选项置灰并提示不适用（置灰时保留之前为 `wss://` 勾选的值，切回 `wss://` 后仍生效） |
 
 勾选跳过 TLS 校验并连接成功后，日志区顶部会有一条橙色告警 `Warning: TLS certificate validation is disabled for this session`，提醒你当前连接未校验证书。
@@ -292,7 +292,7 @@ hello 世界
 
 这些信息来自 `ClientWebSocket.Options.CollectHttpResponseDetails`；握手成功后即释放响应头引用，长连接期间不保留。握手失败（如 403）时的状态行与响应头同样有效，是排查“路径 / Token / 子协议不对”的第一手依据。
 
-连接发起前还会先记录本次随握手发送的自定义请求头：`Request header: <Key>: <Value>`（每个自定义请求头一行）。`Request header:` 是客户端发给服务端的**请求头**，`Response header:` 才是服务端返回的**响应头**；自定义请求头不会出现在响应头里（除非服务端主动回显）；子协议不单独打印，握手成功后的 `Response header: Sec-WebSocket-Protocol` 可核对协商结果。
+连接发起前还会先记录本次随握手发送的**自定义**请求头：`Request header (custom): <Key>: <Value>`（每个自定义请求头一行，仅包含 Config → Headers 中配置的项）。Host、Upgrade、Connection、Sec-WebSocket-Key、Sec-WebSocket-Version 等标准握手头由 `ClientWebSocket` 运行时自动生成且不对外暴露，不会出现在日志里——所以只配置了一个自定义头时这里只有一行，属正常现象。`Request header (custom):` 是客户端发给服务端的**请求头**，`Response header:` 才是服务端返回的**响应头**；自定义请求头不会出现在响应头里（除非服务端主动回显）；子协议不单独打印，握手成功后的 `Response header: Sec-WebSocket-Protocol` 可核对协商结果。
 
 ### 日志区说明
 
