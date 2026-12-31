@@ -15,7 +15,7 @@ In industrial sites and R&D testing, more and more gateways, cloud platforms, SC
 
 - Enter a full URL (`ws://host:port/path` or `wss://…`) and connect with one click;
 - Send messages as **Text** frames or **Binary (Hex)** frames; the receive area distinguishes frame types automatically; text frames use UTF-8 strictly per RFC 6455;
-- **JSON format**: when the `Send as` dropdown is set to `JSON`, messages are sent as UTF-8 Text frames, JSON syntax is validated before sending (errors report line and column), and JSON text in the log is pretty-printed with regular indentation (the bytes actually sent stay unchanged);
+- **JSON format**: when the `Send format` dropdown is set to `JSON`, messages are sent as UTF-8 Text frames, JSON syntax is validated before sending (errors report line and column), and JSON text in the log is pretty-printed with regular indentation (the bytes actually sent stay unchanged);
 - Real-time send/receive log: the same **two-line layout** as TCP Client — header line `TX->[Text 12 bytes]:` / `RX<-[Binary 6 bytes]:` (millisecond timestamp, direction, frame type and byte count), followed by a colored data line (blue for sent, green for received);
 - Show the **handshake response status line and response headers** (e.g. `HTTP 101 Switching Protocols`, custom server headers); rejected handshakes (e.g. 403) are logged as well, which makes authentication and path problems easy to diagnose;
 - Support **subprotocols**, **custom request headers** and **TLS certificate validation skip** (current session only, never written to disk);
@@ -29,9 +29,9 @@ In short: **it is the handy tool for answering "can my device / platform really 
 | Feature | Description |
 |---|---|
 | Quick connect | Enter a full URL and connect; when the port is omitted, `ws` assumes 80 and `wss` assumes 443 |
-| Frame-level send/receive | Text frames are always sent, received and displayed as UTF-8; Binary frames are shown as space-separated Hex; the `Send as` dropdown offers `Hex` (Binary frame), `Text` (UTF-8 Text frame) or `JSON` (UTF-8 Text frame + JSON validation and formatting) |
+| Frame-level send/receive | Text frames are always sent, received and displayed as UTF-8; Binary frames are shown as continuous uppercase Hex (no separators, same as the TCP / UDP plugins); the `Send format` dropdown offers `Hex` (Binary frame), `Text` (UTF-8 Text frame) or `JSON` (UTF-8 Text frame + JSON validation and formatting) |
 | Handshake response | Both successful and rejected connections log the status line (`Handshake: HTTP 101 Switching Protocols`) and every response header |
-| JSON format | Active when `Send as` is `JSON`: JSON is validated before sending (errors give line and column); JSON text in the log is indented automatically, while the sent content is not modified |
+| JSON format | Active when `Send format` is `JSON`: JSON is validated before sending (errors give line and column); JSON text in the log is indented automatically, while the sent content is not modified |
 | Legacy encodings | To send GBK or other legacy-encoded bytes, convert the text to bytes first and send it in `Hex` mode (Text frames can only be UTF-8 by the standard) |
 | Connection config | Subprotocol, custom request headers (one `Key: Value` per line), skip TLS certificate validation (`wss://` only, current session only) |
 | Readable errors | Connection refused, DNS failure, TLS handshake failure, timeout and server close all produce clear English reasons |
@@ -62,7 +62,7 @@ The WebSocket protocol transfers messages as **frames**; the plugin displays and
 
 | Direction | Text frame | Binary frame |
 |---|---|---|
-| Receive | Decoded as **UTF-8** (RFC 6455 requires text frame payloads to be valid UTF-8) | Shown as space-separated **uppercase Hex** |
+| Receive | Decoded as **UTF-8** (RFC 6455 requires text frame payloads to be valid UTF-8) | Shown as **continuous uppercase Hex** (e.g. `010300000001`, same as the TCP / UDP plugins) |
 | Send (`Hex`) | — | Input Hex is cleaned and validated, then sent as a Binary frame |
 | Send (`Text`) | Input text is encoded as **UTF-8** and sent as a Text frame | — |
 
@@ -74,7 +74,7 @@ Example log lines:
 2026-12-31 12:03:45.221 RX<-[Text 27 bytes]:
 {"type":"heartbeat"}
 2026-12-31 12:03:46.010 TX->[Binary 6 bytes]:
-01 03 00 00 00 01
+010300000001
 ```
 
 - Every send/receive record uses the **same convention as TCP Client**: the first line is the header `TX->[<frame type> N bytes]:` or `RX<-[<frame type> N bytes]:` (full timestamp, black), the second line is the payload without timestamp (blue for sent, green for received); TCP Client has no frame type, while WebSocket adds `Text` or `Binary` inside the brackets;
@@ -93,9 +93,9 @@ Example log lines:
 2026-12-31 12:03:44.052 Connected
 ```
 
-### 2.1 JSON Mode (`Send as` → `JSON`)
+### 2.1 JSON Mode (`Send format` → `JSON`)
 
-The `Send as` dropdown has three items: `Hex` / `Text` / `JSON`. Choosing `JSON` still sends messages as UTF-8 Text frames, and enables pre-send JSON validation plus log formatting — equivalent to merging `Text` with the JSON helpers into one option, with no extra checkbox to tick.
+The `Send format` dropdown has three items: `Hex` / `Text` / `JSON`. Choosing `JSON` still sends messages as UTF-8 Text frames, and enables pre-send JSON validation plus log formatting — equivalent to merging `Text` with the JSON helpers into one option, with no extra checkbox to tick.
 
 - **Pre-send validation**: clicking `Send` first checks the input against JSON syntax; if invalid, nothing is sent and the log area shows a red hint, e.g. `Invalid JSON at line 1, column 7: '}' is an invalid start of a value.` (line and column both start from 1, making errors in multi-line messages easy to locate); an empty input still shows `Send Data Cannot Be Empty`;
 - **Sent content unchanged**: after validation passes, **the original text you entered** is sent as UTF-8, without minifying or re-formatting; the byte count matches your input;
@@ -121,7 +121,7 @@ Click the **gear** button next to the URL to open the **WebSocket Settings** dia
 | Option | Description |
 |---|---|
 | **Subprotocol** | Optional. When filled, requests the subprotocol via `Sec-WebSocket-Protocol` (e.g. `mqtt`, `graphql-ws`); invalid characters are reported right in the dialog |
-| **Headers** | One custom request header per line in `Key: Value` form (e.g. `Authorization: Bearer xxx`); a missing colon or empty key reports the offending line number; headers restricted by the runtime are reported with a specific reason |
+| **Headers** | One custom request header per line in `Key: Value` form (e.g. `Authorization: Bearer xxx`, `test: nihao`); a missing colon or empty key reports the offending line number; headers restricted by the runtime are reported with a specific reason; headers are sent with the handshake (names are case-insensitive), each is logged as `Request header: Key: Value` on connect, and they can also be verified in server logs or packet captures |
 | **Skip TLS certificate validation** | Off by default. Only applies to `wss://`, and is **valid for the current run only — never saved to config**; when the URL is `ws://` the option is greyed out with a "not applicable" hint (while greyed, the value previously ticked for `wss://` is preserved and takes effect again when switching back to `wss://`) |
 
 After ticking skip TLS validation and connecting successfully, an orange warning `Warning: TLS certificate validation is disabled for this session` appears at the top of the log area, reminding you that the certificate of this connection is not verified.
@@ -213,21 +213,21 @@ When the handshake is rejected (for example, a wrong path returns 404, or an inv
 
 ### Step 4: Send and Receive
 
-1. Choose the send format in the **Send as** dropdown on the right:
+1. Choose the send format in the **Send format** dropdown on the right:
    - `Hex` (default): treat the input as hex bytes and send as a Binary frame;
    - `Text`: send as a Text frame whose payload is always UTF-8;
    - `JSON`: send as a UTF-8 Text frame, validate JSON before sending and format it in the log;
 2. Type the content in the multi-line input on the left (the watermark changes with the format);
 3. Click **Send** in the lower right;
-4. The log area shows records in pairs: the black header line `TX->[Binary 6 bytes]:` followed by the blue data line `01 03 00 00 00 01`, then the peer's green received record.
+4. The log area shows records in pairs: the black header line `TX->[Binary 6 bytes]:` followed by the blue data line `010300000001`, then the peer's green received record.
 
 Example (both `Hex` and `Text` sends with echo):
 
 ```
 2026-12-31 12:03:46.010 TX->[Binary 6 bytes]:
-01 03 00 00 00 01
+010300000001
 2026-12-31 12:03:46.212 RX<-[Binary 6 bytes]:
-01 03 00 00 00 01
+010300000001
 2026-12-31 12:03:48.377 TX->[Text 12 bytes]:
 hello 世界
 2026-12-31 12:03:48.508 RX<-[Text 12 bytes]:
@@ -254,11 +254,11 @@ Click the red **Disconnect** button to close the connection; closing the tab or 
 │  2026-12-31 12:03:44.050 Handshake: HTTP 101 Switching…     │
 │  2026-12-31 12:03:44.052 Connected                          │
 │  2026-12-31 12:03:46.010 TX->[Binary 6 bytes]:              │
-│  01 03 00 00 00 01                                          │
+│  010300000001                                               │
 │  2026-12-31 12:03:46.212 RX<-[Binary 6 bytes]:              │
-│  01 03 00 00 00 01                                          │
+│  010300000001                                               │
 ├───────────────────────────────────┬───────────────────────┤
-│ Please enter hex data, e.g. ...   │  Send as              │
+│ Please enter hex data, e.g. ...   │  Send format          │
 │                                   │  [ Hex            ▼ ] │
 │        Left: multi-line send area  │  Hex data:            │
 │        (watermark changes)         │  spaces, commas and   │
@@ -269,11 +269,11 @@ Click the red **Disconnect** button to close the connection; closing the tab or 
 └───────────────────────────────────┴───────────────────────┘
 ```
 
-The send area follows the **same layout as TCP Client**: on the left is the multi-line input panel filling the remaining width (`panelInput` / `txtSend`, `Dock = Fill`, with a watermark), on the right is a fixed 229 px send panel (`panelSend`, `Dock = Right`, same rounded corners and border as TCP Client), containing from top to bottom the `Send as` label, dropdown, grey hint text and a wide `Send` button (200×35) at the bottom.
+The send area follows the **same layout as TCP Client**: on the left is the multi-line input panel filling the remaining width (`panelInput` / `txtSend`, `Dock = Fill`, with a watermark), on the right is a fixed 229 px send panel (`panelSend`, `Dock = Right`, same rounded corners and border as TCP Client), containing from top to bottom the `Send format` label, dropdown, grey hint text and a wide `Send` button (200×35) at the bottom.
 
 ### Send Area
 
-- **Send as dropdown** (at the top of the right panel, where TCP Client's Encoding dropdown sits): `Hex` (default) / `Text` / `JSON`; switching updates the left input watermark and the grey hint below the dropdown in sync:
+- **Send format dropdown** (at the top of the right panel, where TCP Client's Encoding dropdown sits): `Hex` (default) / `Text` / `JSON`; switching updates the left input watermark and the grey hint below the dropdown in sync:
   - `Hex` → send as Binary frame; watermark `Please enter hex data, e.g. 01 03 00 00`; hint `Hex data: spaces, commas and 0x prefixes are ignored`;
   - `Text` → send as Text frame with UTF-8 payload; watermark `Please enter the text to send`; hint `UTF-8 Text frame (RFC 6455)`;
   - `JSON` → also a UTF-8 Text frame, but JSON is validated before sending and formatted in the log; watermark `Please enter JSON data, e.g. {"type":"ping"}`; hint `UTF-8 Text frame; JSON is validated and formatted in the log`;
@@ -292,6 +292,8 @@ After every handshake completes (whether successful or rejected), the log area i
 
 This information comes from `ClientWebSocket.Options.CollectHttpResponseDetails`; after a successful handshake the response header reference is released and not held for the lifetime of the connection. The status line and headers are equally valid when the handshake fails (e.g. 403), making them the first evidence when diagnosing "wrong path / token / subprotocol".
 
+Before connecting, the custom request headers sent with the handshake are also logged: `Request header: <Key>: <Value>` (one line per header). `Request header:` lines are **request headers** sent by the client, while `Response header:` lines are **response headers** returned by the server; custom request headers do not appear under response headers unless the server echoes them back. The subprotocol is not logged separately; after a successful handshake the negotiated result can be checked in `Response header: Sec-WebSocket-Protocol`.
+
 ### Log Area
 
 - Every send/receive record consists of a **header line + data line**: the header starts with `yyyy-MM-dd HH:mm:ss.fff` in the form `TX->[Text 12 bytes]:` or `RX<-[Binary 6 bytes]:` (same style as TCP Client's `TX->[N bytes]:` / `RX<-[N bytes]:`, with a frame type added in the brackets); the data line starts on a new line without a timestamp and is blue for sent, green for received;
@@ -299,7 +301,7 @@ This information comes from `ClientWebSocket.Options.CollectHttpResponseDetails`
 - Type and length: `[Text N bytes]` / `[Binary N bytes]`, where N is the **total message size in bytes** (a Chinese character usually takes 3 bytes in UTF-8);
 - Messages with empty content output only the header line;
 - When the payload itself contains line breaks, it wraps as-is (only the header line carries the timestamp);
-- Select log text and press `Ctrl+C` to copy it into a ticket or chat window.
+- The log area uses the same font and size as TCP Client (Microsoft YaHei UI 10.5 pt) and, like the TCP / UDP plugins, supports selecting and copying text as well as `Ctrl+A` then `Delete` to clear it (new logs keep appending afterwards); select log text and press `Ctrl+C` to copy it into a ticket or chat window.
 
 ---
 
@@ -311,7 +313,7 @@ This information comes from `ClientWebSocket.Options.CollectHttpResponseDetails`
 4. **Use Config Headers for authentication**: clients outside the browser can carry arbitrary request headers (e.g. `Authorization: Bearer xxx`, `X-Device-Id: 001`); note that headers live in memory only and must be re-entered after closing the instance;
 5. **Check the byte count**: `N bytes` in the header is the first clue for encoding issues — in `Text` mode "你好" always shows `[Text 6 bytes]` (UTF-8); sending GBK bytes `C4 E3 BA C3` in `Hex` mode shows `[Binary 4 bytes]`. If the peer receives garbled Chinese, first check whether the frame type and byte count match its expectation;
 6. **Read the handshake response first**: when a connection fails, do not look only at the final `Connect Failed:` line; the `Handshake: HTTP 403` / `Response header: …` lines above it often point straight at the cause (for example, the server requires `Sec-WebSocket-Protocol`, or a gateway gives the reason in a header);
-7. **JSON debugging tip**: set `Send as` to `JSON` and the log expands echoed JSON field by field with indentation; if `Invalid JSON at line x, column y` appears before sending, check that line and column (typical issues: trailing commas, single quotes, unquoted keys);
+7. **JSON debugging tip**: set `Send format` to `JSON` and the log expands echoed JSON field by field with indentation; if `Invalid JSON at line x, column y` appears before sending, check that line and column (typical issues: trailing commas, single quotes, unquoted keys);
 8. **Truncation on large messages is normal**: a single message over 500 KB displays `... (truncated, N bytes total)`, where `N` is the true total byte count — the message itself was sent and received completely, only the log preview is truncated;
 9. **Multi-instance comparison**: open two instances to the same server, one subscribing and one publishing (or two clients watching each other's broadcasts) to verify server push logic;
 10. **Troubleshoot TLS issues**: when a `wss://` connection reports `TLS handshake failed`, suspect the certificate chain or hostname mismatch first; if temporarily ticking `Skip TLS certificate validation` makes it connect, the problem is certificate validation (for diagnosis only — not recommended for long-term use).
@@ -353,10 +355,10 @@ Log channel SmartBoundedChannel<DataLog> → LogChannelPump (60 ms batching) →
   - Rejected handshake (e.g. server returns 403): `Connect Failed: The server returned status code '403' when status code '101' was expected.`
 - **Handshake response capture**: `Options.CollectHttpResponseDetails = true` is set before connecting; after connecting (on both success and failure paths) `HttpStatusCode` and `HttpResponseHeaders` are snapshotted into `HandshakeInfo`. At runtime, `ConnectAsync` captures the response before throwing even on failure, and `Dispose` does not clear these two properties, so rejected handshakes such as 403 still show the status line and response headers; after a successful connection `HttpResponseHeaders` is set to null immediately so the header collection is not held during the long connection;
 - **Settings validation**: subprotocol and request headers are first probed in the dialog with a temporary `ClientWebSocket` using `AddSubProtocol` / `SetRequestHeader`, turning runtime restrictions (invalid characters, restricted headers) into readable errors in the dialog instead of failures at connect time;
-- **Send format semantics**: the `Send as` dropdown's `Hex` / `Text` / `JSON` items correspond to a field snapshot `_sendFormat` (`SendFormat` enum); both `Text` and `JSON` send Text frames with fixed UTF-8, `JSON` additionally enables `JsonText.TryValidate` (blocking invalid JSON) and log formatting, while `Hex` cleans input to bytes and sends a Binary frame; no Encoding dropdown is provided (WebSocket Text frames have no encoding choice, legacy-encoded bytes can only go through Binary frames sent manually in Hex mode);
-- **Send area layout (aligned with TCP Client)**: `splitContainer2.Panel2` has `panelInput` on the left (Dock Fill, containing `txtSend` with Dock Fill and a watermark switching by format between `Please enter hex data…` / `Please enter the text to send` / `Please enter JSON data…`) and `panelSend` on the right (Dock Right, 229×220, `RadiusSides = RightTop|RightBottom`, `RectSides = Top|Right|Bottom`, containing the `Send as` label, `UIComboBox` `comSendMode` (199×29), wrapped hint `lblSendHint` and a 200×35 `Send` button); dropdown items are filled in `Load` and changes sync `_sendFormat`, the watermark and the hint;
-- **JSON validation and formatting (`Helpers/JsonText`)**: based on `System.Text.Json`; `TryValidate` uses `JsonDocument.Parse` and catches `JsonException`, converting `LineNumber` / `BytePositionInLine` to 1-based line and column and stripping the location suffix from the exception message; `TryFormat` uses `Utf8JsonWriter` (`Indented = true`, `JavaScriptEncoder.UnsafeRelaxedJsonEscaping`) to produce two-space indented, non-escaped Chinese output for log display only, while the sent payload is always the user's original text. `JSON` is no longer controlled by a separate checkbox but is the third item of the `Send as` dropdown, selecting it means "Text frame + JSON validation/formatting";
-- **Two-line log structure and batched enqueue**: `EnqueueFrame` first writes the black header `TX->[Text 12 bytes]:` / `RX<-[Binary 6 bytes]:` (same convention as TCP Client's `TX->[N bytes]:`, only with a frame type added), then the blue/green data line (`DataLog.ToSendLog` / `ToReceLog`). Send completion callbacks and receive events run on different threads, so the two `TryWrite` calls could be interleaved by the other direction; therefore the header and data line are enqueued consecutively under `lock (_logGate)` to keep pairs adjacent; between the send and receive pairs, `RX<-` may still appear first if the echo is very fast;
+- **Send format semantics**: the `Send format` dropdown's `Hex` / `Text` / `JSON` items correspond to a field snapshot `_sendFormat` (`SendFormat` enum); both `Text` and `JSON` send Text frames with fixed UTF-8, `JSON` additionally enables `JsonText.TryValidate` (blocking invalid JSON) and log formatting, while `Hex` cleans input to bytes and sends a Binary frame; no Encoding dropdown is provided (WebSocket Text frames have no encoding choice, legacy-encoded bytes can only go through Binary frames sent manually in Hex mode);
+- **Send area layout (aligned with TCP Client)**: `splitContainer2.Panel2` has `panelInput` on the left (Dock Fill, containing `txtSend` with Dock Fill and a watermark switching by format between `Please enter hex data…` / `Please enter the text to send` / `Please enter JSON data…`) and `panelSend` on the right (Dock Right, 229×220, `RadiusSides = RightTop|RightBottom`, `RectSides = Top|Right|Bottom`, containing the `Send format` label, `UIComboBox` `comSendMode` (199×29), wrapped hint `lblSendHint` and a 200×35 `Send` button); dropdown items are filled in `Load` and changes sync `_sendFormat`, the watermark and the hint;
+- **JSON validation and formatting (`Helpers/JsonText`)**: based on `System.Text.Json`; `TryValidate` uses `JsonDocument.Parse` and catches `JsonException`, converting `LineNumber` / `BytePositionInLine` to 1-based line and column and stripping the location suffix from the exception message; `TryFormat` uses `Utf8JsonWriter` (`Indented = true`, `JavaScriptEncoder.UnsafeRelaxedJsonEscaping`) to produce two-space indented, non-escaped Chinese output for log display only, while the sent payload is always the user's original text. `JSON` is no longer controlled by a separate checkbox but is the third item of the `Send format` dropdown, selecting it means "Text frame + JSON validation/formatting";
+- **Two-line log structure and batched enqueue**: `EnqueueFrame` first writes the black header `TX->[Text 12 bytes]:` / `RX<-[Binary 6 bytes]:` (same convention as TCP Client's `TX->[N bytes]:`, only with a frame type added), then the blue/green data line (`DataLog.ToSendLog` / `ToReceLog`). Send completion callbacks and receive events run on different threads, so the two `TryWrite` calls could be interleaved by the other direction; therefore the header and data line are enqueued consecutively under `lock (_logGate)` to keep pairs adjacent; between the send and receive pairs, `RX<-` may still appear first if the echo is very fast; Binary data lines are rendered as continuous uppercase Hex (e.g. `010300000001`), matching the `SmartConvert.ByteArrayToHexString` output used by TCP / UDP;
 - **Asynchronous logging**: logs go through a bounded channel (`SmartBoundedChannel<DataLog>`); an async print task flushes `UIRichTextBox` every 60 ms; the log area holds at most 500,000 characters and a single message displays at most 500 KB. A single received message is capped at 64 MB (over the limit the connection is aborted with `Message Too Large`); JSON log formatting only handles payloads up to 64 KB, and larger text frames are shown as-is. When the form closes or the app exits, the socket is aborted and released directly without waiting on the UI thread for a close handshake (graceful close is only used for an explicit Disconnect).
 
 ### Data Flow
@@ -416,7 +418,7 @@ No. One function instance corresponds to one connection; to connect to several s
 RFC 6455 requires Text frame payloads to be valid UTF-8; a server receiving a non-UTF-8 Text frame usually disconnects with protocol error 1007, so Text frames have no encoding option and are always sent as UTF-8; keeping an encoding dropdown would only mislead people into thinking Text can change encoding. Byte-stream plugins such as TCP / UDP / Serial have an Encoding dropdown because raw byte streams have no frame type constraints — WebSocket is different. If the peer (usually an old device or gateway) expects GBK / ANSI bytes, convert the text to the corresponding encoded bytes first and send in `Hex` mode (e.g. the GBK bytes of "你好" are `C4 E3 BA C3` → log shows `TX->[Binary 4 bytes]:`).
 
 **Q12: Does the JSON option modify what I send? Does it validate received JSON?**
-It does not modify anything. `JSON` is the third item of the `Send as` dropdown; selecting it is equivalent to "send as UTF-8 Text frame + enable JSON helpers" and does two things: ① before sending, `System.Text.Json` validates whether the input is valid JSON; if invalid, nothing is sent and `Invalid JSON at line x, column y: …` is reported; if valid, the **original input** is sent as UTF-8 (no minifying, no re-formatting). ② when displaying the log, text frames on either side that parse as JSON are formatted with two-space indentation and unescaped Chinese; content that fails to parse (e.g. an incomplete fragment) is shown as-is.
+It does not modify anything. `JSON` is the third item of the `Send format` dropdown; selecting it is equivalent to "send as UTF-8 Text frame + enable JSON helpers" and does two things: ① before sending, `System.Text.Json` validates whether the input is valid JSON; if invalid, nothing is sent and `Invalid JSON at line x, column y: …` is reported; if valid, the **original input** is sent as UTF-8 (no minifying, no re-formatting). ② when displaying the log, text frames on either side that parse as JSON are formatted with two-space indentation and unescaped Chinese; content that fails to parse (e.g. an incomplete fragment) is shown as-is.
 
 **Q13: Why is the response header in the handshake log not the complete raw HTTP response?**
 `ClientWebSocket` only exposes the status code and headers through `HttpStatusCode` and `HttpResponseHeaders`, not the raw HTTP response bytes, so the log shows `Handshake: <status line>` and `Response header: <name>: <value>` entries without the HTTP version or original header order. Common status codes are shown with the standard reason phrase (101 / 200 / 301 / 302 / 307 / 308 / 400 / 401 / 403 / 404 / 405 / 408 / 426 / 429 / 500 / 502 / 503 / 504); others show `HTTP <code>`.

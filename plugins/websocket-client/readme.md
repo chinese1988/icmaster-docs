@@ -15,7 +15,7 @@
 
 - 输入完整 URL（`ws://host:port/path` 或 `wss://…`），一键建立连接；
 - 以 **文本（Text）** 帧或 **二进制（Binary / Hex）** 帧发送消息，接收区自动区分帧类型；文本帧严格按 RFC 6455 固定使用 UTF-8；
-- **JSON 格式**：`Send as` 下拉框选 `JSON` 时以 UTF-8 Text 帧发送，发送前校验 JSON 语法（错误给出行列位置），并在日志中把 JSON 文本规则缩进美化（实际发送的字节保持原样）；
+- **JSON 格式**：`Send format` 下拉框选 `JSON` 时以 UTF-8 Text 帧发送，发送前校验 JSON 语法（错误给出行列位置），并在日志中把 JSON 文本规则缩进美化（实际发送的字节保持原样）；
 - 实时查看收发日志：与 TCP Client 相同的**两行结构**——头行 `TX->[Text 12 bytes]:` / `RX<-[Binary 6 bytes]:`（带毫秒级时间戳、方向、帧类型与字节数），下一行着色显示数据内容（发送蓝、接收绿）；
 - 展示**握手响应状态行与响应头**（如 `HTTP 101 Switching Protocols`、服务端自定义头）；握手被拒（如 403）时同样记录，便于排查鉴权与路径问题；
 - 支持**子协议**、**自定义请求头**与 **TLS 证书校验跳过**（仅本次会话，不落盘）；
@@ -29,9 +29,9 @@
 | 特性 | 说明 |
 |---|---|
 | 快速连接 | 输入完整 URL 即可连接，未写端口时自动按 `ws` 80 / `wss` 443 处理 |
-| 帧级收发 | Text 帧固定按 UTF-8 收发与显示，Binary 帧按空格分隔的 Hex 显示；`Send as` 下拉可选 `Hex`（Binary 帧）、`Text`（UTF-8 Text 帧）或 `JSON`（UTF-8 Text 帧 + JSON 校验与美化） |
+| 帧级收发 | Text 帧固定按 UTF-8 收发与显示，Binary 帧按无分隔的大写 Hex 显示（与 TCP / UDP 等插件同口径）；`Send format` 下拉可选 `Hex`（Binary 帧）、`Text`（UTF-8 Text 帧）或 `JSON`（UTF-8 Text 帧 + JSON 校验与美化） |
 | 握手响应 | 连接成功或被拒都在日志中记录状态行（`Handshake: HTTP 101 Switching Protocols`）与每个响应头 |
-| JSON 格式 | `Send as` 选 `JSON` 时生效：发送前校验 JSON（错误提示行、列）；日志中的 JSON 文本自动缩进美化，发送内容不改动 |
+| JSON 格式 | `Send format` 选 `JSON` 时生效：发送前校验 JSON（错误提示行、列）；日志中的 JSON 文本自动缩进美化，发送内容不改动 |
 | 旧编码发送 | 需要发送 GBK 等旧编码字节时，先转成字节再用 `Hex` 模式发送（Text 帧按标准只能是 UTF-8） |
 | 连接配置 | 子协议、自定义请求头（每行 `Key: Value`）、跳过 TLS 证书校验（仅 `wss://`、仅本次会话） |
 | 可读错误 | 连接被拒、域名解析失败、TLS 握手失败、连接超时、服务端关闭均给出明确英文原因 |
@@ -62,7 +62,7 @@ WebSocket 协议以「帧」传递消息，插件按帧类型分别展示与发�
 
 | 方向 | Text 帧 | Binary 帧 |
 |---|---|---|
-| 接收 | 按 **UTF-8** 解码显示（RFC 6455 规定文本帧必须为 UTF-8） | 按空格分隔的**大写 Hex** 显示 |
+| 接收 | 按 **UTF-8** 解码显示（RFC 6455 规定文本帧必须为 UTF-8） | 按**无分隔的大写 Hex** 显示（如 `010300000001`，与 TCP / UDP 插件同口径） |
 | 发送（`Hex`） | — | 输入 Hex 清洗校验后作为 Binary 帧发送 |
 | 发送（`Text`） | 输入文本**固定按 UTF-8** 编码后作为 Text 帧发送 | — |
 
@@ -74,7 +74,7 @@ WebSocket 协议以「帧」传递消息，插件按帧类型分别展示与发�
 2026-12-31 12:03:45.221 RX<-[Text 27 bytes]:
 {"type":"heartbeat"}
 2026-12-31 12:03:46.010 TX->[Binary 6 bytes]:
-01 03 00 00 00 01
+010300000001
 ```
 
 - 每条收发记录与 **TCP Client 同口径**：第一行是信息头 `TX->[帧类型 N bytes]:` 或 `RX<-[帧类型 N bytes]:`（带完整时间戳，黑色），第二行是数据内容（不带时间戳，发送蓝色 / 接收绿色）；TCP Client 没有帧类型，WebSocket 在括号内额外标出 `Text` 或 `Binary`；
@@ -93,9 +93,9 @@ WebSocket 协议以「帧」传递消息，插件按帧类型分别展示与发�
 2026-12-31 12:03:44.052 Connected
 ```
 
-### 2.1 JSON 模式（`Send as` 选 `JSON`）
+### 2.1 JSON 模式（`Send format` 选 `JSON`）
 
-`Send as` 下拉框有三项：`Hex` / `Text` / `JSON`。选择 `JSON` 时消息仍以 UTF-8 Text 帧发送，同时启用发送前 JSON 校验与日志格式化——相当于把 `Text` 与 JSON 辅助合并为一个选项，不需要再额外勾选复选框。
+`Send format` 下拉框有三项：`Hex` / `Text` / `JSON`。选择 `JSON` 时消息仍以 UTF-8 Text 帧发送，同时启用发送前 JSON 校验与日志格式化——相当于把 `Text` 与 JSON 辅助合并为一个选项，不需要再额外勾选复选框。
 
 - **发送前校验**：点击 `Send` 时先按 JSON 语法校验输入；不合法则不发送，并在日志区给出红色提示，例如 `Invalid JSON at line 1, column 7: '}' is an invalid start of a value.`（行、列均从 1 开始，便于定位多行报文中的错误）；输入为空时仍按 `Send Data Cannot Be Empty` 提示；
 - **发送内容原样**：校验通过后把**你输入的原始文本**按 UTF-8 发出，不会自动压缩或重新排版，字节数与输入一致；
@@ -121,7 +121,7 @@ JSON 文本内含换行时，日志会按多行显示：只有头行带时间戳
 | 选项 | 说明 |
 |---|---|
 | **Subprotocol** | 可空。填写后通过 `Sec-WebSocket-Protocol` 请求子协议（如 `mqtt`、`graphql-ws`）；包含非法字符时对话框内直接提示原因 |
-| **Headers** | 每行一个自定义请求头，格式 `Key: Value`（如 `Authorization: Bearer xxx`）；缺少冒号或键为空时提示出错行号；被运行时限制的请求头会提示具体原因 |
+| **Headers** | 每行一个自定义请求头，格式 `Key: Value`（如 `Authorization: Bearer xxx`、`test: nihao`）；缺少冒号或键为空时提示出错行号；被运行时限制的请求头会提示具体原因；请求头随握手一并发送（名称不区分大小写），连接日志会以 `Request header: Key: Value` 逐条记录，也可用服务端日志或抓包核对 |
 | **Skip TLS certificate validation** | 默认关闭。仅对 `wss://` 生效，且**仅本次运行有效、不写入配置**；URL 为 `ws://` 时该选项置灰并提示不适用（置灰时保留之前为 `wss://` 勾选的值，切回 `wss://` 后仍生效） |
 
 勾选跳过 TLS 校验并连接成功后，日志区顶部会有一条橙色告警 `Warning: TLS certificate validation is disabled for this session`，提醒你当前连接未校验证书。
@@ -213,21 +213,21 @@ JSON 文本内含换行时，日志会按多行显示：只有头行带时间戳
 
 ### 第四步：发送与接收
 
-1. 在右侧 **Send as** 下拉框选择发送格式：
+1. 在右侧 **Send format** 下拉框选择发送格式：
    - `Hex`（默认）：把输入当作十六进制字节，以 Binary 帧发送；
    - `Text`：以 Text 帧发送，载荷固定为 UTF-8；
    - `JSON`：以 UTF-8 Text 帧发送，发送前校验 JSON，日志中格式化显示；
 2. 在左侧多行输入框输入要发送的内容（占位提示会随格式切换）；
 3. 点击右下角 **Send**；
-4. 日志区中出现两行一组记录：黑色头行 `TX->[Binary 6 bytes]:`，下一行蓝色数据 `01 03 00 00 00 01`；随后是对端的绿色接收记录。
+4. 日志区中出现两行一组记录：黑色头行 `TX->[Binary 6 bytes]:`，下一行蓝色数据 `010300000001`；随后是对端的绿色接收记录。
 
 示例（`Hex` 与 `Text` 两种发送方式与回显）：
 
 ```
 2026-12-31 12:03:46.010 TX->[Binary 6 bytes]:
-01 03 00 00 00 01
+010300000001
 2026-12-31 12:03:46.212 RX<-[Binary 6 bytes]:
-01 03 00 00 00 01
+010300000001
 2026-12-31 12:03:48.377 TX->[Text 12 bytes]:
 hello 世界
 2026-12-31 12:03:48.508 RX<-[Text 12 bytes]:
@@ -254,11 +254,11 @@ hello 世界
 │  2026-12-31 12:03:44.050 Handshake: HTTP 101 Switching…   │
 │  2026-12-31 12:03:44.052 Connected                        │
 │  2026-12-31 12:03:46.010 TX->[Binary 6 bytes]:            │
-│  01 03 00 00 00 01                                        │
+│  010300000001                                             │
 │  2026-12-31 12:03:46.212 RX<-[Binary 6 bytes]:            │
-│  01 03 00 00 00 01                                        │
+│  010300000001                                             │
 ├───────────────────────────────────┬───────────────────────┤
-│ Please enter hex data, e.g. ...   │  Send as              │
+│ Please enter hex data, e.g. ...   │  Send format          │
 │                                   │  [ Hex            ▼ ] │
 │        左侧：多行发送输入区          │  Hex data:            │
 │        （Watermark 随格式变化）      │  spaces, commas and   │
@@ -269,11 +269,11 @@ hello 世界
 └───────────────────────────────────┴───────────────────────┘
 ```
 
-发送区布局与 **TCP Client 一致**：左侧是占满剩余宽度的多行输入面板（`panelInput` / `txtSend`，`Dock = Fill`，带 Watermark），右侧是固定 229 px 宽的发送面板（`panelSend`，`Dock = Right`，圆角与边框同 TCP Client），自上而下依次为 `Send as` 标签、下拉框、灰色提示文字、底部宽 `Send` 按钮（200×35）。
+发送区布局与 **TCP Client 一致**：左侧是占满剩余宽度的多行输入面板（`panelInput` / `txtSend`，`Dock = Fill`，带 Watermark），右侧是固定 229 px 宽的发送面板（`panelSend`，`Dock = Right`，圆角与边框同 TCP Client），自上而下依次为 `Send format` 标签、下拉框、灰色提示文字、底部宽 `Send` 按钮（200×35）。
 
 ### 发送区说明
 
-- **Send as 下拉框**（位于右侧面板顶部，对应 TCP Client 的 Encoding 下拉位置）：可选 `Hex`（默认）/ `Text` / `JSON`，切换后左侧输入框的 Watermark 与下拉框下方的灰色提示同步变化；
+- **Send format 下拉框**（位于右侧面板顶部，对应 TCP Client 的 Encoding 下拉位置）：可选 `Hex`（默认）/ `Text` / `JSON`，切换后左侧输入框的 Watermark 与下拉框下方的灰色提示同步变化；
   - `Hex` → 以二进制帧（Binary）发送；占位 `Please enter hex data, e.g. 01 03 00 00`；提示 `Hex data: spaces, commas and 0x prefixes are ignored`；
   - `Text` → 以文本帧（Text）发送，载荷固定为 UTF-8；占位 `Please enter the text to send`；提示 `UTF-8 Text frame (RFC 6455)`；
   - `JSON` → 同样以 UTF-8 Text 帧发送，但发送前校验 JSON、日志中格式化显示；占位 `Please enter JSON data, e.g. {"type":"ping"}`；提示 `UTF-8 Text frame; JSON is validated and formatted in the log`；
@@ -292,6 +292,8 @@ hello 世界
 
 这些信息来自 `ClientWebSocket.Options.CollectHttpResponseDetails`；握手成功后即释放响应头引用，长连接期间不保留。握手失败（如 403）时的状态行与响应头同样有效，是排查“路径 / Token / 子协议不对”的第一手依据。
 
+连接发起前还会先记录本次随握手发送的自定义请求头：`Request header: <Key>: <Value>`（每个自定义请求头一行）。`Request header:` 是客户端发给服务端的**请求头**，`Response header:` 才是服务端返回的**响应头**；自定义请求头不会出现在响应头里（除非服务端主动回显）；子协议不单独打印，握手成功后的 `Response header: Sec-WebSocket-Protocol` 可核对协商结果。
+
 ### 日志区说明
 
 - 收发记录由**头行 + 数据行**组成：头行以 `yyyy-MM-dd HH:mm:ss.fff` 开头，形如 `TX->[Text 12 bytes]:` 或 `RX<-[Binary 6 bytes]:`（与 TCP Client 的 `TX->[N bytes]:` / `RX<-[N bytes]:` 同风格，括号里多一个帧类型）；数据行另起一行、不带时间戳、发送蓝色 / 接收绿色；
@@ -299,7 +301,7 @@ hello 世界
 - 类型与长度：`[Text N bytes]` / `[Binary N bytes]`，N 为该条消息**总字节数**（UTF-8 中文一个汉字通常占 3 字节）；
 - 内容为空的消息只输出头行；
 - 数据内容本身含换行时按原样换行显示（只有头行带时间戳）；
-- 鼠标选中日志后按 `Ctrl+C` 可复制，方便粘贴到工单或聊天窗口。
+- 日志区字体、字号与 TCP Client 一致（Microsoft YaHei UI 10.5 pt），与 TCP / UDP 等插件相同可选中复制，也可按 `Ctrl+A` 全选后按 `Delete` 删除（删除后新日志仍正常追加）；鼠标选中日志后按 `Ctrl+C` 可复制，方便粘贴到工单或聊天窗口。
 
 ---
 
@@ -311,7 +313,7 @@ hello 世界
 4. **鉴权头用 Config 的 Headers**：浏览器外的客户端可以自由携带请求头（如 `Authorization: Bearer xxx`、`X-Device-Id: 001`），注意请求头只保存在内存，关闭实例后需重新填写；
 5. **核对字节数**：头行里的 `N bytes` 是排查编码问题的第一线索——`Text` 模式下“你好”固定显示 `[Text 6 bytes]`（UTF-8）；若改用 `Hex` 发送 GBK 字节 `C4 E3 BA C3`，则显示 `[Binary 4 bytes]`。如果对端收到的中文是乱码，先看头行的帧类型与字节数是否符合对方预期；
 6. **先看握手响应**：连接失败时不要只看最后一行 `Connect Failed:`，它上方的 `Handshake: HTTP 403` / `Response header: …` 往往直接指出原因（例如服务端要求 `Sec-WebSocket-Protocol`，或者网关在头里给了拒绝原因）；
-7. **JSON 调试技巧**：`Send as` 选择 `JSON`，日志会把回显按字段逐行缩进展开；若发送前提示 `Invalid JSON at line x, column y`，按行列检查即可（常见问题是多余逗号、单引号、未加引号的键名）；
+7. **JSON 调试技巧**：`Send format` 选择 `JSON`，日志会把回显按字段逐行缩进展开；若发送前提示 `Invalid JSON at line x, column y`，按行列检查即可（常见问题是多余逗号、单引号、未加引号的键名）；
 8. **大消息截断是正常的**：单条超过 500 KB 时会显示 `... (truncated, N bytes total)`，`N` 为真实总字节数，说明消息本身完整收发，只是日志预览被截断；
 9. **多开对比**：同一服务端开两个实例，一个订一个发（或两个客户端互相看广播），验证服务端推送逻辑；
 10. **排查 TLS 问题**：`wss://` 连接报 `TLS handshake failed` 时，先怀疑证书链或域名不匹配；临时勾选 `Skip TLS certificate validation` 若可连上，即可确认是证书校验问题（仅用于定位，不建议长期开启）。
@@ -353,10 +355,10 @@ WebSocketSession（封装 ClientWebSocket）
   - 握手被拒（如服务端返回 403）：`Connect Failed: The server returned status code '403' when status code '101' was expected.`
 - **握手响应采集**：连接前设置 `Options.CollectHttpResponseDetails = true`，连接结束后（成功与失败两种路径）读取 `HttpStatusCode` 与 `HttpResponseHeaders` 快照为 `HandshakeInfo`。运行时在 `ConnectAsync` 失败时也会先采集响应再抛异常、`Dispose` 不会清空这两个属性，所以 403 这类拒绝握手同样能展示状态行与响应头；连接成功后立即将 `HttpResponseHeaders` 置空，避免长连接期间一直持有响应头集合；
 - **设置校验**：子协议与请求头在对话框内先用临时 `ClientWebSocket` 试探 `AddSubProtocol` / `SetRequestHeader`，把运行时限制（非法字符、受限头）提前变成对话框内的可读错误，而不是等到连接时才失败；
-- **发送格式语义**：`Send as` 下拉框的 `Hex` / `Text` / `JSON` 三项对应字段快照 `_sendFormat`（`SendFormat` 枚举）；`Text` 与 `JSON` 都以 Text 帧发送且固定 UTF-8，`JSON` 额外启用 `JsonText.TryValidate`（拦截非法 JSON）与日志美化，`Hex` 直接清洗为字节并以 Binary 帧发送；不设 Encoding 编码下拉（WebSocket 的 Text 帧没有编码选择余地，旧编码字节只能走 Binary 帧，由 Hex 模式手工发送）；
-- **发送区布局（对齐 TCP Client）**：`splitContainer2.Panel2` 左为 `panelInput`（Dock Fill，内含 Dock Fill 的 `txtSend`，Watermark 按格式切换 `Please enter hex data…` / `Please enter the text to send` / `Please enter JSON data…`），右为 `panelSend`（Dock Right，229×220，`RadiusSides = RightTop|RightBottom`、`RectSides = Top|Right|Bottom`，内含 `Send as` 标签、`UIComboBox` `comSendMode`（199×29）、折行提示 `lblSendHint` 与 200×35 的 `Send` 按钮）；下拉选项在 `Load` 中填充并在变化时同步 `_sendFormat`、Watermark 与提示；
-- **JSON 校验与美化（`Helpers/JsonText`）**：基于 `System.Text.Json`，`TryValidate` 用 `JsonDocument.Parse` 捕获 `JsonException`，把 `LineNumber` / `BytePositionInLine` 换算成从 1 开始的行列并去掉异常消息尾部自带的定位后缀；`TryFormat` 用 `Utf8JsonWriter`（`Indented = true`、`JavaScriptEncoder.UnsafeRelaxedJsonEscaping`）输出两空格缩进、中文不转义的美化文本，仅用于日志显示，发送载荷始终是用户输入的原样文本。`JSON` 不再由独立复选框控制，而是 `Send as` 下拉框的第三项，选中即同时代表「Text 帧 + JSON 校验/美化」；
-- **日志两行结构与同批入队**：`EnqueueFrame` 先写黑色信息头 `TX->[Text 12 bytes]:` / `RX<-[Binary 6 bytes]:`（与 TCP Client 的 `TX->[N bytes]:` 同口径，仅多帧类型），再写蓝色 / 绿色数据行（`DataLog.ToSendLog` / `ToReceLog`）。发送完成回调与接收事件在不同线程，两次 `TryWrite` 可能被另一方向插队，因此头行与数据行在 `lock (_logGate)` 内连续入队，保证头尾不错位；收发两组之间仍可能因回显极快而先出现 `RX<-`；
+- **发送格式语义**：`Send format` 下拉框的 `Hex` / `Text` / `JSON` 三项对应字段快照 `_sendFormat`（`SendFormat` 枚举）；`Text` 与 `JSON` 都以 Text 帧发送且固定 UTF-8，`JSON` 额外启用 `JsonText.TryValidate`（拦截非法 JSON）与日志美化，`Hex` 直接清洗为字节并以 Binary 帧发送；不设 Encoding 编码下拉（WebSocket 的 Text 帧没有编码选择余地，旧编码字节只能走 Binary 帧，由 Hex 模式手工发送）；
+- **发送区布局（对齐 TCP Client）**：`splitContainer2.Panel2` 左为 `panelInput`（Dock Fill，内含 Dock Fill 的 `txtSend`，Watermark 按格式切换 `Please enter hex data…` / `Please enter the text to send` / `Please enter JSON data…`），右为 `panelSend`（Dock Right，229×220，`RadiusSides = RightTop|RightBottom`、`RectSides = Top|Right|Bottom`，内含 `Send format` 标签、`UIComboBox` `comSendMode`（199×29）、折行提示 `lblSendHint` 与 200×35 的 `Send` 按钮）；下拉选项在 `Load` 中填充并在变化时同步 `_sendFormat`、Watermark 与提示；
+- **JSON 校验与美化（`Helpers/JsonText`）**：基于 `System.Text.Json`，`TryValidate` 用 `JsonDocument.Parse` 捕获 `JsonException`，把 `LineNumber` / `BytePositionInLine` 换算成从 1 开始的行列并去掉异常消息尾部自带的定位后缀；`TryFormat` 用 `Utf8JsonWriter`（`Indented = true`、`JavaScriptEncoder.UnsafeRelaxedJsonEscaping`）输出两空格缩进、中文不转义的美化文本，仅用于日志显示，发送载荷始终是用户输入的原样文本。`JSON` 不再由独立复选框控制，而是 `Send format` 下拉框的第三项，选中即同时代表「Text 帧 + JSON 校验/美化」；
+- **日志两行结构与同批入队**：`EnqueueFrame` 先写黑色信息头 `TX->[Text 12 bytes]:` / `RX<-[Binary 6 bytes]:`（与 TCP Client 的 `TX->[N bytes]:` 同口径，仅多帧类型），再写蓝色 / 绿色数据行（`DataLog.ToSendLog` / `ToReceLog`）。发送完成回调与接收事件在不同线程，两次 `TryWrite` 可能被另一方向插队，因此头行与数据行在 `lock (_logGate)` 内连续入队，保证头尾不错位；收发两组之间仍可能因回显极快而先出现 `RX<-`；Binary 数据行按无分隔的大写 Hex 输出（如 `010300000001`），与 TCP / UDP 所用的 `SmartConvert.ByteArrayToHexString` 同口径；
 - **异步日志**：日志通过有界通道（`SmartBoundedChannel<DataLog>`）投递，异步打印任务每 60 ms 合并刷新一次 `UIRichTextBox`；日志区上限 500,000 字符，单条消息展示上限 500 KB。单条接收消息上限 64 MB（超限中止连接并报 `Message Too Large`）；JSON 日志美化只处理不超过 64 KB 的负载，更大的文本帧按原文展示。窗体关闭或退出时直接中止套接字释放，不在 UI 线程等待关闭握手（优雅关闭仅用于主动点击 Disconnect）。
 
 ### 数据流
@@ -416,7 +418,7 @@ WebSocketSession（封装 ClientWebSocket）
 RFC 6455 规定 Text 帧的载荷必须是合法 UTF-8，服务端收到非 UTF-8 的 Text 帧通常直接按协议错误（1007）断开，所以 Text 帧没有编码选项，固定按 UTF-8 发送；保留编码下拉只会让人误以为 Text 可以换编码。TCP / UDP / 串口等字节流插件有 Encoding 下拉是因为裸字节流没有帧类型约束，WebSocket 则不同。如果对端（多为老设备或老网关）期望的是 GBK / ANSI 编码的字节，请先把文本转成对应编码的字节，再用 `Hex` 模式发送（例如“你好”的 GBK 字节 `C4 E3 BA C3` → 日志显示 `TX->[Binary 4 bytes]:`）。
 
 **Q12：JSON 选项会修改我发送的内容吗？会校验接收到的 JSON 吗？**
-不会修改。`JSON` 是 `Send as` 下拉框的第三项，选中后等价于「以 UTF-8 Text 帧发送 + 开启 JSON 辅助」，做两件事：① 发送前用 `System.Text.Json` 校验输入是否为合法 JSON，不合法时不发送并给出 `Invalid JSON at line x, column y: …`；合法则把**原始输入**按 UTF-8 发出（不压缩、不重排）。② 日志显示时，把收发两端能解析为 JSON 的 Text 帧内容格式化为两空格缩进、中文不转义的易读排版；解析失败的内容（例如不完整的半截文本）按原样显示。
+不会修改。`JSON` 是 `Send format` 下拉框的第三项，选中后等价于「以 UTF-8 Text 帧发送 + 开启 JSON 辅助」，做两件事：① 发送前用 `System.Text.Json` 校验输入是否为合法 JSON，不合法时不发送并给出 `Invalid JSON at line x, column y: …`；合法则把**原始输入**按 UTF-8 发出（不压缩、不重排）。② 日志显示时，把收发两端能解析为 JSON 的 Text 帧内容格式化为两空格缩进、中文不转义的易读排版；解析失败的内容（例如不完整的半截文本）按原样显示。
 
 **Q13：握手日志里的响应头为什么不是完整的原始 HTTP 响应？**
 `ClientWebSocket` 只通过 `HttpStatusCode` 与 `HttpResponseHeaders` 暴露响应状态码与响应头，不提供原始 HTTP 响应字节，因此日志按 `Handshake: <状态行>` 与逐条 `Response header: <名称>: <值>` 展示，不会包含 HTTP 版本号与原始头顺序。状态码按标准原因短语显示常见值（101 / 200 / 301 / 302 / 307 / 308 / 400 / 401 / 403 / 404 / 405 / 408 / 426 / 429 / 500 / 502 / 503 / 504），其余显示 `HTTP <code>`。
